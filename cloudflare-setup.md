@@ -57,12 +57,31 @@ Nếu bạn deploy bằng Cloudflare Pages:
 
 - framework preset: `None`
 - build command: để trống
-- build output directory: `/`
+- build output directory: `.`
+- deploy command: để trống
 
 Cloudflare sẽ tự phục vụ:
 
 - file tĩnh từ thư mục gốc
 - function từ thư mục `functions/`
+
+Không dùng deploy command `npx wrangler deploy` cho project này. Lệnh đó là luồng deploy Worker, nên Wrangler sẽ cố tạo/cập nhật Worker tên `profile` và có thể báo lỗi:
+
+```txt
+A Worker named "profile" already exists
+```
+
+Nếu muốn deploy bằng CLI thì dùng lệnh Pages:
+
+```bash
+npm run deploy:pages
+```
+
+Lệnh này tương đương:
+
+```bash
+npx wrangler pages deploy . --project-name=profile
+```
 
 ## 4. Lưu ý quan trọng
 

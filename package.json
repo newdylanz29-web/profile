@@ -1,0 +1,9 @@
+{
+  "type": "module",
+  "scripts": {
+    "deploy:pages": "wrangler pages deploy . --project-name=profile"
+  },
+  "devDependencies": {
+    "wrangler": "^4.108.0"
+  }
+}
