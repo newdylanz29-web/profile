@@ -1079,7 +1079,7 @@
         async function initViewCounter() {
             const config = readObject('viewCounter', {
                 enabled: true,
-                endpoint: 'api/view.php',
+                endpoint: '/api/view',
                 label: 'Lượt xem duy nhất'
             });
             const counter = document.getElementById('view-counter');
@@ -1272,7 +1272,7 @@
             codeLines: [
                 "const nguoiMoDuocThu = 'bạn';",
                 "const loiCamOn = 'cảm ơn vì đã đi tới tận đây';",
-                "const secret = await fetch('/api/secret-link.php');",
+                "const secret = await fetch('/api/secret-link');",
                 "if (heart.isTrusted(nguoiMoDuocThu)) {",
                 "    paper.slideOut();",
                 "    openHiddenLink(secret);",
@@ -1304,8 +1304,8 @@
             ],
             paperHint: 'Bấm vào phong thư để kéo tờ giấy ra.',
             linkLabel: 'Mở đường link bí mật',
-            unlockEndpoint: 'api/secret-unlock.php',
-            linkEndpoint: 'api/secret-link.php',
+            unlockEndpoint: '/api/secret-unlock',
+            linkEndpoint: '/api/secret-link',
             ...readObject('secretLetter', {})
         };
         let secretLinkLoaded = false;
@@ -1348,7 +1348,7 @@
         }
 
         async function unlockSecretOnServer() {
-            const response = await fetch(secretLetterConfig.unlockEndpoint || 'api/secret-unlock.php', {
+            const response = await fetch(secretLetterConfig.unlockEndpoint || '/api/secret-unlock', {
                 method: 'POST',
                 cache: 'no-store',
                 headers: {
@@ -1397,7 +1397,7 @@
 
             if (status) status.textContent = 'Đang lấy link bí mật...';
             try {
-                const response = await fetch(secretLetterConfig.linkEndpoint || 'api/secret-link.php', {
+                const response = await fetch(secretLetterConfig.linkEndpoint || '/api/secret-link', {
                     method: 'POST',
                     cache: 'no-store',
                     headers: { 'Accept': 'application/json' }
@@ -1412,7 +1412,7 @@
                 if (status) status.textContent = 'Link đã sẵn sàng.';
                 secretLinkLoaded = true;
             } catch (error) {
-                if (status) status.textContent = 'Link vẫn đang bị khóa, hãy kiểm tra host PHP nhé.';
+                if (status) status.textContent = 'Link vẫn đang bị khóa hoặc Cloudflare chưa cấu hình xong.';
             }
         }
 

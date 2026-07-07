@@ -27,7 +27,7 @@ window.PROFILE_DATA = {
 
     viewCounter: {
         enabled: true,
-        endpoint: "api/view.php",
+        endpoint: "/api/view",
         label: "Lượt xem duy nhất"
     },
 
@@ -37,7 +37,7 @@ window.PROFILE_DATA = {
         codeLines: [
             "const nguoiMoDuocThu = 'bạn';",
             "const loiCamOn = 'cảm ơn vì đã đi tới tận đây';",
-            "const secret = await fetch('/api/secret-link.php');",
+            "const secret = await fetch('/api/secret-link');",
             "if (heart.isTrusted(nguoiMoDuocThu)) {",
             "    paper.slideOut();",
             "    openHiddenLink(secret);",
@@ -69,8 +69,8 @@ window.PROFILE_DATA = {
         ],
         paperHint: "Bấm vào phong thư để kéo tờ giấy ra.",
         linkLabel: "Mở đường link bí mật",
-        unlockEndpoint: "api/secret-unlock.php",
-        linkEndpoint: "api/secret-link.php"
+        unlockEndpoint: "/api/secret-unlock",
+        linkEndpoint: "/api/secret-link"
     },
 
     zoomBio: {

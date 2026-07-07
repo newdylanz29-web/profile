@@ -1,0 +1,4 @@
+SECRET_SESSION_KEY=holyfox_super_secret_key_change_me
+SECRET_URL=https://your-secret-link.example.com
+SECRET_LABEL=Mở đường link bí mật
+VIEW_COUNTER_SALT=holyfox_profile_counter_salt
