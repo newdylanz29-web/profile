@@ -1,0 +1,4 @@
+<FilesMatch "^(views-store|secret-link\.local)\.php$">
+    Require all denied
+    Deny from all
+</FilesMatch>
