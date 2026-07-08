@@ -7,21 +7,18 @@ export const DISCORD_TOKEN_KEY = "discord:token";
 export const DISCORD_STATE_COOKIE = "holyfox_discord_state";
 
 const USER_FLAG_BADGES = [
-    { bit: 1 << 0, id: "staff", label: "Staff", icon: "fa-solid fa-shield-halved", color: "#6aa7ff" },
-    { bit: 1 << 1, id: "partner", label: "Partner", icon: "fa-solid fa-handshake", color: "#5b8cff" },
-    { bit: 1 << 2, id: "hypesquad", label: "HypeSquad", icon: "fa-solid fa-house", color: "#ff5fb7" },
-    { bit: 1 << 3, id: "bug_hunter", label: "Bug Hunter", icon: "fa-solid fa-bug", color: "#5ee36f" },
-    { bit: 1 << 6, id: "bravery", label: "Bravery", icon: "fa-solid fa-fire", color: "#9b84ff" },
-    { bit: 1 << 7, id: "brilliance", label: "Brilliance", icon: "fa-solid fa-gem", color: "#f05fff" },
-    { bit: 1 << 8, id: "balance", label: "Balance", icon: "fa-solid fa-scale-balanced", color: "#45ddc0" },
-    { bit: 1 << 9, id: "early_supporter", label: "Early Supporter", icon: "fa-solid fa-circle-nodes", color: "#b3c0d8" },
-    { bit: 1 << 10, id: "team", label: "Team", icon: "fa-solid fa-users", color: "#91a6ff" },
-    { bit: 1 << 14, id: "bug_hunter_2", label: "Bug Hunter 2", icon: "fa-solid fa-bug-slash", color: "#70ff84" },
-    { bit: 1 << 16, id: "verified_bot", label: "Verified Bot", icon: "fa-solid fa-check", color: "#5dd6ff" },
-    { bit: 1 << 17, id: "early_developer", label: "Early Developer", icon: "fa-solid fa-code", color: "#7785ff" },
-    { bit: 1 << 18, id: "moderator_alumni", label: "Moderator Alumni", icon: "fa-solid fa-hammer", color: "#f6bf4f" },
-    { bit: 1 << 19, id: "http_bot", label: "HTTP Bot", icon: "fa-solid fa-link", color: "#9ba4ff" },
-    { bit: 1 << 22, id: "active_developer", label: "Active Developer", icon: "fa-solid fa-wrench", color: "#5865f2" }
+    { bit: 1 << 0, id: "staff", label: "Staff", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/5e74e9b61934fc1f67c65515d1f7e60d.png` },
+    { bit: 1 << 1, id: "partner", label: "Partner", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/3f9748e53446a137a052f3454e2de41e.png` },
+    { bit: 1 << 2, id: "hypesquad", label: "HypeSquad Events", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/bf01d1073931f921909045f3a39fd264.png` },
+    { bit: 1 << 3, id: "bug_hunter", label: "Bug Hunter", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/2717692c7dca7289b35297368a940dd0.png` },
+    { bit: 1 << 6, id: "bravery", label: "HypeSquad Bravery", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/8a88d63823d8a71cd5e390baa45efa02.png` },
+    { bit: 1 << 7, id: "brilliance", label: "HypeSquad Brilliance", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/011940fd013da3f7fb926e4a1cd2e618.png` },
+    { bit: 1 << 8, id: "balance", label: "HypeSquad Balance", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/3aa41de486fa12454c3761e8e223442e.png` },
+    { bit: 1 << 9, id: "early_supporter", label: "Early Supporter", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/7060786766c9c840eb3019e725d2b358.png` },
+    { bit: 1 << 14, id: "bug_hunter_2", label: "Bug Hunter 2", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/848f79194d4be5ff5f81505cbd0ce1e6.png` },
+    { bit: 1 << 17, id: "early_developer", label: "Early Developer", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/6df5892e0f35b051f8b61eace34f4967.png` },
+    { bit: 1 << 18, id: "moderator_alumni", label: "Moderator Alumni", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/fee1624003e2fee35cb398e125dc479b.png` },
+    { bit: 1 << 22, id: "active_developer", label: "Active Developer", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/6bdc42827a38498929a4920da12695d9.png` }
 ];
 
 export function getDiscordStore(env) {
@@ -87,13 +84,18 @@ export function discordBannerUrl(user, size = 600) {
 
 export function discordAvatarDecorationUrl(decoration, size = 240) {
     if (!decoration?.asset) return "";
-    return `${DISCORD_CDN_BASE}/avatar-decoration-presets/${decoration.asset}.png?size=${size}&passthrough=false`;
+    return `${DISCORD_CDN_BASE}/avatar-decoration-presets/${decoration.asset}.png?size=${size}&passthrough=true`;
 }
 
 export function discordGuildIconUrl(guild, size = 96) {
     if (!guild?.id || !guild?.icon) return "";
     const extension = String(guild.icon).startsWith("a_") ? "gif" : "png";
     return `${DISCORD_CDN_BASE}/icons/${guild.id}/${guild.icon}.${extension}?size=${size}`;
+}
+
+export function discordGuildTagBadgeUrl(guildId, badge, size = 16) {
+    if (!guildId || !badge) return "";
+    return `${DISCORD_CDN_BASE}/clan-badges/${guildId}/${badge}.png?size=${size}`;
 }
 
 export function mapDiscordBadges(publicFlags = 0) {
@@ -116,8 +118,7 @@ export function buildPublicDiscordProfile(user, guilds = []) {
         badges.unshift({
             id: "nitro",
             label: premiumType === 2 ? "Nitro" : "Nitro Basic",
-            icon: "fa-solid fa-gem",
-            color: "#ff73fa"
+            imageUrl: `${DISCORD_CDN_BASE}/badge-icons/2ba85e8026a8614b640c2837bcdfe21b.png`
         });
     }
 
@@ -141,18 +142,13 @@ export function buildPublicDiscordProfile(user, guilds = []) {
                 id: primaryGuildId,
                 tag: primaryGuild.identity_enabled === false ? "" : primaryGuild.tag || "",
                 badge: primaryGuild.badge || "",
+                badgeUrl: discordGuildTagBadgeUrl(primaryGuildId, primaryGuild.badge, 16),
                 name: matchedPrimaryGuild?.name || "",
                 iconUrl: discordGuildIconUrl(matchedPrimaryGuild)
             } : null,
             collectibles: user?.collectibles || null
         },
-        guilds: Array.isArray(guilds) ? guilds.map(guild => ({
-            id: guild.id || "",
-            name: guild.name || "",
-            iconUrl: discordGuildIconUrl(guild),
-            owner: Boolean(guild.owner),
-            features: Array.isArray(guild.features) ? guild.features : []
-        })) : [],
+        guilds: [],
         guildCount: Array.isArray(guilds) ? guilds.length : 0
     };
 }
@@ -223,7 +219,8 @@ export async function fetchDiscordPresence(config) {
 
     try {
         const response = await fetch(`https://api.lanyard.rest/v1/users/${config.lanyardUserId}`, {
-            headers: { Accept: "application/json" }
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(1800)
         });
         if (!response.ok) return null;
         const payload = await response.json();

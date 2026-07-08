@@ -46,15 +46,7 @@ window.PROFILE_DATA = {
         loginEndpoint: "/api/discord/login",
         refreshMs: 60000,
         showConnectButton: true,
-        extraBadges: [
-            { id: "early_supporter", label: "Early Supporter", icon: "fa-solid fa-circle", color: "#aeb8c9" },
-            { id: "balance", label: "HypeSquad Balance", icon: "fa-solid fa-gem", color: "#45ddc0" },
-            { id: "brilliance", label: "HypeSquad Brilliance", icon: "fa-solid fa-triangle-exclamation", color: "#ff66f2" },
-            { id: "active_developer", label: "Active Developer", icon: "fa-solid fa-hashtag", color: "#35e1c0" },
-            { id: "quest", label: "Quest", icon: "fa-solid fa-gear", color: "#8aa0ff" },
-            { id: "legacy", label: "Legacy", icon: "fa-solid fa-leaf", color: "#67e38a" },
-            { id: "nitro", label: "Nitro", icon: "fa-solid fa-gem", color: "#7f84ff" }
-        ]
+        extraBadges: []
     },
 
     secretLetter: {

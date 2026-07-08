@@ -29,15 +29,7 @@ async function refreshStoredProfile(store, config) {
 
     const accessToken = token.accessToken || token.access_token;
     const user = await fetchDiscordApi("/users/@me", accessToken);
-    let guilds = [];
-
-    try {
-        guilds = await fetchDiscordApi("/users/@me/guilds?with_counts=true", accessToken);
-    } catch {
-        guilds = [];
-    }
-
-    const profile = buildPublicDiscordProfile(user, guilds);
+    const profile = buildPublicDiscordProfile(user);
     if (config.targetUserId && profile.user.id !== config.targetUserId) return null;
 
     if (token.access_token) {
@@ -51,6 +43,17 @@ async function refreshStoredProfile(store, config) {
 
     await store.put(DISCORD_PROFILE_KEY, JSON.stringify(profile));
     return profile;
+}
+
+function makeLightDiscordProfile(profile) {
+    if (!profile || typeof profile !== "object") return profile;
+    const user = { ...(profile.user || {}) };
+    return {
+        connected: profile.connected === true,
+        refreshedAt: profile.refreshedAt || "",
+        user,
+        guildCount: Number(profile.guildCount || 0)
+    };
 }
 
 export async function onRequestGet(context) {
@@ -88,7 +91,7 @@ export async function onRequestGet(context) {
 
     const presence = await fetchDiscordPresence(config);
     return jsonResponse({
-        ...profile,
+        ...makeLightDiscordProfile(profile),
         presence,
         loginAvailable: Boolean(config.clientId && config.clientSecret)
     });

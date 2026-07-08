@@ -14,15 +14,7 @@ import {
 
 async function fetchProfileFromToken(accessToken) {
     const user = await fetchDiscordApi("/users/@me", accessToken);
-    let guilds = [];
-
-    try {
-        guilds = await fetchDiscordApi("/users/@me/guilds?with_counts=true", accessToken);
-    } catch {
-        guilds = [];
-    }
-
-    return buildPublicDiscordProfile(user, guilds);
+    return buildPublicDiscordProfile(user);
 }
 
 export async function onRequestGet(context) {
