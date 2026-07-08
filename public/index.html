@@ -287,6 +287,19 @@
         .discord-status-dot.idle { background: #f0b232; }
         .discord-status-dot.dnd { background: #f23f43; }
         .discord-status-dot.offline { background: #747f8d; }
+        .discord-status-dot::after {
+            content: "";
+            position: absolute;
+            display: none;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 7px;
+            height: 2px;
+            border-radius: 999px;
+            background: #fff;
+        }
+        .discord-status-dot.dnd::after { display: block; }
         .discord-body { min-width: 0; flex: 1; }
         .discord-topline {
             display: flex;
@@ -1339,7 +1352,7 @@
         <span id="like-count">--</span>
     </button>
 
-    <script src="profile-data.js?v=20260708-discord-fast-badges"></script>
+    <script src="profile-data.js?v=20260708-discord-badges-dnd"></script>
     <script>
         document.onkeydown = function(e) {
             if(e.keyCode == 123) { return false; } 

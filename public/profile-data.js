@@ -46,7 +46,13 @@ window.PROFILE_DATA = {
         loginEndpoint: "/api/discord/login",
         refreshMs: 60000,
         showConnectButton: true,
-        extraBadges: []
+        extraBadges: [
+            { id: "originally_known_as", label: "Originally Known As", imageUrl: "https://cdn.discordapp.com/badge-icons/6de6d34650760ba5551a79732e98ed60.png" },
+            { id: "brilliance", label: "HypeSquad Brilliance", imageUrl: "https://cdn.discordapp.com/badge-icons/011940fd013da3f7fb926e4a1cd2e618.png" },
+            { id: "active_developer", label: "Active Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6bdc42827a38498929a4920da12695d9.png" },
+            { id: "completed_quest", label: "Completed a Quest", imageUrl: "https://cdn.discordapp.com/badge-icons/7d9ae358c8c5e118768335dbe68b4fb8.png" },
+            { id: "nitro", label: "Nitro", imageUrl: "https://cdn.discordapp.com/badge-icons/2ba85e8026a8614b640c2837bcdfe21b.png" }
+        ]
     },
 
     secretLetter: {
