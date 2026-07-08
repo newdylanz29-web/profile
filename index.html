@@ -967,8 +967,103 @@
             .socials.example-2 { left: 12px; bottom: 58px; gap: 8px; }
             .socials.example-2 .icon-content a { width: 42px; height: 42px; }
             .socials.example-2 .icon-content a i { font-size: 1.08rem; }
-            #secret-btn-trigger { top: 14px; right: 66px; }
+            #secret-btn-trigger { right: 66px; bottom: 14px; }
             #secret-btn-trigger:hover { width: 156px; }
+        }
+
+        /* Final UI guard: these controls are moved to <body> by JS so fixed positioning is truly viewport-based. */
+        body > .socials.example-2 {
+            position: fixed !important;
+            left: 18px !important;
+            bottom: 68px !important;
+            z-index: 29990 !important;
+            display: flex !important;
+            gap: 9px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity 0.28s ease !important;
+        }
+        body.profile-ready > .socials.example-2 {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        body > .socials.example-2 .icon-content a {
+            width: 42px !important;
+            height: 42px !important;
+        }
+        body > .socials.example-2 .icon-content a i {
+            font-size: 1.08rem !important;
+        }
+        body > #secret-btn-trigger {
+            position: fixed !important;
+            top: auto !important;
+            right: 74px !important;
+            bottom: 18px !important;
+            z-index: 30000 !important;
+            width: 46px !important;
+            height: 46px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border-radius: 999px !important;
+            justify-content: flex-start !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: width 0.28s ease, opacity 0.28s ease, transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease !important;
+        }
+        body.profile-ready > #secret-btn-trigger {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        body > #secret-btn-trigger:hover {
+            width: 176px !important;
+            padding-right: 14px !important;
+        }
+        body > #secret-btn-trigger .secret-logo {
+            width: 46px !important;
+            height: 46px !important;
+            margin: 0 !important;
+        }
+        body > #secret-btn-trigger .button-text {
+            width: 0 !important;
+            opacity: 0 !important;
+            overflow: hidden !important;
+            white-space: nowrap !important;
+        }
+        body > #secret-btn-trigger:hover .button-text {
+            width: 116px !important;
+            opacity: 1 !important;
+        }
+        .discord-strip.needs-connect,
+        .discord-strip.error {
+            min-height: 62px !important;
+            padding: 12px 14px !important;
+        }
+        .discord-strip.needs-connect .discord-avatar-frame,
+        .discord-strip.error .discord-avatar-frame,
+        .discord-strip.needs-connect .discord-decoration,
+        .discord-strip.error .discord-decoration,
+        .discord-strip.needs-connect .discord-badges,
+        .discord-strip.error .discord-badges,
+        .discord-strip.needs-connect .discord-server-icon,
+        .discord-strip.error .discord-server-icon {
+            display: none !important;
+        }
+        .discord-avatar:not([src]),
+        .discord-server-icon:not([src]) {
+            display: none !important;
+        }
+        @media (max-width: 480px) {
+            body > .socials.example-2 {
+                left: 12px !important;
+                bottom: 58px !important;
+                gap: 8px !important;
+            }
+            body > #secret-btn-trigger {
+                right: 66px !important;
+                bottom: 14px !important;
+            }
         }
     </style>
 </head>
@@ -1247,7 +1342,7 @@
         <span id="like-count">--</span>
     </button>
 
-    <script src="profile-data.js?v=20260708-discord-like-secret-ui"></script>
+    <script src="profile-data.js?v=20260708-ui-repair"></script>
     <script>
         document.onkeydown = function(e) {
             if(e.keyCode == 123) { return false; } 
@@ -1387,6 +1482,21 @@
                 item.appendChild(tooltip);
                 socials.appendChild(item);
             });
+
+            if (socials.parentElement !== document.body) {
+                document.body.appendChild(socials);
+            }
+        }
+
+        function relocateFloatingUi() {
+            const secretButton = document.getElementById('secret-btn-trigger');
+            const socials = document.querySelector('.socials.example-2');
+            if (secretButton && secretButton.parentElement !== document.body) {
+                document.body.appendChild(secretButton);
+            }
+            if (socials && socials.parentElement !== document.body) {
+                document.body.appendChild(socials);
+            }
         }
 
         const discordStatusLabels = {
@@ -1519,6 +1629,8 @@
         function renderDiscordConnect(message, state = 'needs-connect') {
             const config = readObject('discord', {});
             const connect = document.getElementById('discord-connect');
+            const avatar = document.getElementById('discord-avatar');
+            const decoration = document.getElementById('discord-decoration');
             setText('#discord-name', 'Discord');
             setText('#discord-username', message || 'Connect Discord to sync profile');
             setText('#discord-status-text', 'Status: waiting');
@@ -1529,7 +1641,15 @@
             const tag = document.getElementById('discord-guild-tag');
             if (tag) tag.classList.remove('show');
             const serverIcon = document.getElementById('discord-server-icon');
-            if (serverIcon) serverIcon.classList.remove('show');
+            if (avatar) avatar.removeAttribute('src');
+            if (decoration) {
+                decoration.hidden = true;
+                decoration.removeAttribute('src');
+            }
+            if (serverIcon) {
+                serverIcon.removeAttribute('src');
+                serverIcon.classList.remove('show');
+            }
 
             if (connect) {
                 connect.href = config.loginEndpoint || '/api/discord/login';
@@ -1656,6 +1776,7 @@
             renderZoomBio();
             renderLocation();
             renderSocials();
+            relocateFloatingUi();
 
             setImage('.avatar', readData('profile.avatar', 'avt.png'));
             setImage('#zoom-clone', readData('profile.avatar', 'avt.png'));
@@ -2936,7 +3057,7 @@
         let hasEnteredProfile = false;
         overlay.addEventListener('click', () => {
             if (hasEnteredProfile) return; hasEnteredProfile = true; overlay.style.pointerEvents = 'none'; overlay.style.opacity = 0;
-            setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
+            setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
         });
 
         playBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!currentAudio || currentAudio.paused) safePlay(); else { currentAudio.pause(); setPlaying(false); } });
