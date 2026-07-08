@@ -12,6 +12,7 @@ const staticItems = [
     "background-poster.webp",
     "background.webm",
     "background.mp4",
+    "badges",
     "music",
     "musicpt",
     "picture"

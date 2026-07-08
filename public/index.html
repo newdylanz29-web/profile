@@ -445,7 +445,7 @@
         .discord-badge img {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
         }
         .discord-badge i,
         .discord-badge span { display: none; }
@@ -793,7 +793,7 @@
             transition: transform 0.2s ease, background 0.2s ease;
         }
         .secret-letter-close:hover { transform: rotate(90deg) scale(1.06); background: rgba(255,255,255,0.13); }
-        .secret-letter-shell { position: relative; width: min(900px, 96vw); min-height: min(720px, 94vh); display: flex; align-items: center; justify-content: center; perspective: 1100px; }
+        .secret-letter-shell { position: relative; width: min(900px, 96vw); min-height: min(760px, 94vh); display: flex; align-items: center; justify-content: center; perspective: 1100px; }
         .code-letter {
             position: relative; z-index: 3; width: min(600px, 92vw); min-height: 0; padding: 0;
             border: 0; color: #f8efe1; background: transparent; font-family: Consolas, "Courier New", monospace;
@@ -855,7 +855,7 @@
         }
         .code-letter-hint { display: block; margin-top: 16px; color: rgba(255,255,255,0.56); font-size: 0.78rem; line-height: 1.45; }
         .paper-letter {
-            position: absolute; left: 50%; top: 50%; z-index: 2; width: min(560px, 88vw); max-height: min(46vh, 390px);
+            position: absolute; left: 50%; top: 50%; z-index: 4; width: min(560px, 88vw); max-height: min(46vh, 390px);
             overflow: auto; padding: 28px 28px 24px; border-radius: 6px; color: #211913;
             background: linear-gradient(135deg, #fffaf1, #f3e5ca);
             border: 1px solid rgba(90,58,24,0.18); box-shadow: 0 22px 55px rgba(0,0,0,0.34);
@@ -875,7 +875,7 @@
             box-shadow: 0 10px 24px rgba(0,0,0,0.22); cursor: pointer !important;
         }
         .secret-link-status { color: rgba(33,25,19,0.62); font-size: 0.8rem; font-weight: 760; }
-        .secret-letter-stage.opened .code-letter { transform: translateY(120px) rotateX(4deg) scale(0.94); filter: drop-shadow(0 26px 38px rgba(0,0,0,0.42)); }
+        .secret-letter-stage.opened .code-letter { z-index: 1; transform: translateY(220px) rotateX(8deg) scale(0.9); filter: drop-shadow(0 26px 38px rgba(0,0,0,0.42)); }
         .secret-letter-stage.opened .code-envelope { animation: none; transform: rotate(-1.4deg); box-shadow: 0 24px 58px rgba(0,0,0,0.38), 0 10px 20px rgba(0,0,0,0.14); }
         .secret-letter-stage.opened .envelope-open-cue { opacity: 0; transform: translate(-50%, -42%) rotate(-2deg); }
         .secret-letter-stage.opened .paper-letter { opacity: 1; pointer-events: auto; transform: translate(-50%, calc(-50% - 148px)) scale(1); }
@@ -949,7 +949,7 @@
             .line { min-height: 13px; font-size: 0.58rem; }
             .air-mail-tag { left: 20px; bottom: 20px; font-size: 8px; }
             .envelope-open-cue { font-size: 0.62rem; padding: 5px 8px; }
-            .secret-letter-stage.opened .code-letter { transform: translateY(300px) scale(0.94); }
+            .secret-letter-stage.opened .code-letter { transform: translateY(390px) scale(0.9); }
             .secret-letter-stage.opened .paper-letter { top: 76px; transform: translate(-50%, 0) scale(1); max-height: 330px; }
         }
         .view-counter {
@@ -1356,7 +1356,7 @@
         <span id="like-count">--</span>
     </button>
 
-    <script src="profile-data.js?v=20260708-discord-badges-dnd"></script>
+    <script src="profile-data.js?v=20260708-link-letter-badges"></script>
     <script>
         document.onkeydown = function(e) {
             if(e.keyCode == 123) { return false; } 
@@ -1558,8 +1558,8 @@
             container.replaceChildren();
 
             const allBadges = [
-                ...(Array.isArray(badges) ? badges : []),
-                ...readArray('discord.extraBadges', [])
+                ...readArray('discord.extraBadges', []),
+                ...(Array.isArray(badges) ? badges : [])
             ];
             const uniqueBadges = [];
             const seen = new Set();
@@ -2119,6 +2119,19 @@
             return String(text || '').replaceAll('{name}', secretNameForLetter());
         }
 
+        function getSecretLinkEndpoint() {
+            return secretLetterConfig.linkEndpoint || '/api/secret-link';
+        }
+
+        function prepareSecretLinkButton() {
+            const link = document.getElementById('secret-link-btn');
+            if (!link) return null;
+            secretLinkUrl = getSecretLinkEndpoint();
+            link.href = secretLinkUrl;
+            link.hidden = false;
+            return link;
+        }
+
         function renderSecretLetter() {
             setText('#code-letter-kicker', secretLetterConfig.title || 'ACCESS GRANTED');
             setText('#code-letter-title', secretLetterConfig.subtitle || 'Phong thư được dựng bằng code');
@@ -2197,7 +2210,7 @@
             if (album) album.style.display = 'none';
             if (link) {
                 link.hidden = true;
-                link.removeAttribute('href');
+                link.href = getSecretLinkEndpoint();
             }
             if (status) status.textContent = '';
             secretLinkLoaded = false;
@@ -2216,7 +2229,7 @@
                 if (popupWindow && secretLinkUrl) popupWindow.location.href = secretLinkUrl;
                 return secretLinkUrl;
             }
-            const link = document.getElementById('secret-link-btn');
+            const link = prepareSecretLinkButton();
             const status = document.getElementById('secret-link-status');
             if (!link) return;
 
@@ -2231,7 +2244,7 @@
                 if (!response.ok) throw new Error('Secret link request failed');
                 const payload = await response.json();
                 if (!payload || !payload.url) throw new Error('Secret link is empty');
-                secretLinkUrl = payload.url;
+                secretLinkUrl = payload.openUrl || getSecretLinkEndpoint();
                 secretLinkLabel = payload.label || secretLetterConfig.linkLabel || 'Mở đường link bí mật';
                 link.href = secretLinkUrl;
                 link.hidden = false;
@@ -2260,22 +2273,8 @@
         }
 
         async function handleSecretLinkClick(event) {
-            event.preventDefault();
             event.stopPropagation();
-
-            if (secretLinkUrl) {
-                window.open(secretLinkUrl, '_blank', 'noopener,noreferrer');
-                return;
-            }
-
-            const popupWindow = window.open('about:blank', '_blank');
-            if (!popupWindow) {
-                const status = document.getElementById('secret-link-status');
-                if (status) status.textContent = 'Trình duyệt đang chặn tab mới, hãy cho phép pop-up rồi bấm lại.';
-                return;
-            }
-            popupWindow.opener = null;
-            await loadSecretLink(popupWindow);
+            prepareSecretLinkButton();
         }
 
         function closeSecretLetter() {

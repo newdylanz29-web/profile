@@ -48,9 +48,11 @@ window.PROFILE_DATA = {
         showConnectButton: true,
         extraBadges: [
             { id: "originally_known_as", label: "Originally Known As", imageUrl: "https://cdn.discordapp.com/badge-icons/6de6d34650760ba5551a79732e98ed60.png" },
-            { id: "brilliance", label: "HypeSquad Brilliance", imageUrl: "https://cdn.discordapp.com/badge-icons/011940fd013da3f7fb926e4a1cd2e618.png" },
-            { id: "active_developer", label: "Active Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6bdc42827a38498929a4920da12695d9.png" },
+            { id: "balance", label: "HypeSquad Balance", imageUrl: "https://cdn.discordapp.com/badge-icons/3aa41de486fa12454c3761e8e223442e.png" },
             { id: "completed_quest", label: "Completed a Quest", imageUrl: "https://cdn.discordapp.com/badge-icons/7d9ae358c8c5e118768335dbe68b4fb8.png" },
+            { id: "active_developer", label: "Active Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6bdc42827a38498929a4920da12695d9.png" },
+            { id: "early_developer", label: "Early Verified Bot Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6df5892e0f35b051f8b61eace34f4967.png" },
+            { id: "last_meadow_online", label: "Last Meadow Online", imageUrl: "badges/last-meadow-online.svg" },
             { id: "nitro", label: "Nitro", imageUrl: "https://cdn.discordapp.com/badge-icons/2ba85e8026a8614b640c2837bcdfe21b.png" }
         ]
     },
