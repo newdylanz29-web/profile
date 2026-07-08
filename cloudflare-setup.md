@@ -53,6 +53,34 @@ Thêm các biến sau:
 
 ## 3. Deploy
 
+Project hiện hỗ trợ 2 cách deploy.
+
+### Cách A: Worker Builds / `npx wrangler deploy`
+
+Nếu Cloudflare bắt buộc dùng deploy command:
+
+```bash
+npx wrangler deploy
+```
+
+Repo đã có:
+
+- `worker.js`: entrypoint cho Worker.
+- `wrangler.jsonc`: cấu hình Worker + static assets.
+- `scripts/sync-public.mjs`: tự copy file tĩnh vào `public/` khi Cloudflare chạy `bun install`.
+
+Với cách này, cần cấu hình ở Worker:
+
+- KV binding:
+  - `PROFILE_VIEWS`
+- Variables/secrets:
+  - `SECRET_SESSION_KEY`
+  - `SECRET_URL`
+  - `SECRET_LABEL` nếu muốn
+  - `VIEW_COUNTER_SALT` nếu muốn
+
+### Cách B: Cloudflare Pages Git deploy
+
 Nếu bạn deploy bằng Cloudflare Pages:
 
 - framework preset: `None`
@@ -65,13 +93,9 @@ Cloudflare sẽ tự phục vụ:
 - file tĩnh từ thư mục gốc
 - function từ thư mục `functions/`
 
-Không dùng deploy command `npx wrangler deploy` cho project này. Lệnh đó là luồng deploy Worker, nên Wrangler sẽ cố tạo/cập nhật Worker tên `profile` và có thể báo lỗi:
+Với cách Pages thuần, không cần deploy command `npx wrangler deploy`. Chỉ dùng lệnh đó khi bạn chọn Cách A và muốn deploy theo luồng Worker.
 
-```txt
-A Worker named "profile" already exists
-```
-
-Nếu muốn deploy bằng CLI thì dùng lệnh Pages:
+Nếu muốn deploy bằng CLI Pages thì dùng lệnh:
 
 ```bash
 npm run deploy:pages

@@ -1,0 +1,193 @@
+window.PROFILE_DATA = {
+    document: {
+        title: "HolyFox | Profile",
+        icon: "avt.png",
+        background: "background.gif"
+    },
+
+    intro: {
+        ariaLabel: "Dylanz personal space",
+        topLabel: "Profile",
+        brand: "DYLANZ",
+        bottomLabel: "Personal Space",
+        footer: "DEV BY Dylanz"
+    },
+
+    profile: {
+        avatar: "avt.png",
+        avatarHint: "Click thử xem! ✨",
+        name: "Duy Lâm - Dylanz",
+        introLines: [
+            "Yo, xin chào! Tôi là Dylanz tên đầy đủ là Lưu Duy Lâm, đây là profile tôi tự tạo. Tôi đã học các ngôn ngữ lập trình Python, Java, C++.... mới đây thêm HTML và bây giờ tôi đang cố học thêm... Tiếng Anh =)))",
+            "Dưới đây là các contact methods của tôi 😉:"
+        ],
+        location: "Phú Thọ (Vĩnh Phúc cũ)",
+        artistLabel: "Dev by me"
+    },
+
+    viewCounter: {
+        enabled: true,
+        endpoint: "/api/view",
+        label: "Lượt xem duy nhất"
+    },
+
+    secretLetter: {
+        title: "ACCESS GRANTED",
+        subtitle: "Phong thư được dựng bằng code",
+        codeLines: [
+            "const nguoiMoDuocThu = 'bạn';",
+            "const loiCamOn = 'cảm ơn vì đã đi tới tận đây';",
+            "const secret = await fetch('/api/secret-link');",
+            "if (heart.isTrusted(nguoiMoDuocThu)) {",
+            "    paper.slideOut();",
+            "    openHiddenLink(secret);",
+            "}"
+        ],
+        envelopeTokens: [
+            "to: trusted.visitor",
+            "from: hidden.server",
+            "await secret.link()",
+            "if (open) slide()",
+            "return heart;",
+            "=> thankYou",
+            "</>",
+            "0xLOVE",
+            "paper.push()",
+            "class Letter {}",
+            "secret.link()",
+            "try { believe(); }",
+            "openHiddenLink()",
+            "while(true) remember();",
+            "export default you",
+            "Promise.resolve(us)"
+        ],
+        paperTitle: "Cảm ơn bạn",
+        paperLines: [
+            "Cảm ơn vì đã trả lời đúng cả 5 câu.",
+            "Tờ giấy này chỉ hiện ra cho người thật sự mở được phần bí mật.",
+            "Đường link bên dưới được lấy từ server nên không nằm lộ trong mã của trang."
+        ],
+        paperHint: "Bấm vào phong thư để kéo tờ giấy ra.",
+        linkLabel: "Mở đường link bí mật",
+        unlockEndpoint: "/api/secret-unlock",
+        linkEndpoint: "/api/secret-link"
+    },
+
+    zoomBio: {
+        title: "Lưu Duy Lâm",
+        subtitle: "@Dylanz | Developer & Creator",
+        items: [
+            { icon: "fa-solid fa-code", text: "Python, Node.js, C++, HTML/CSS" },
+            { icon: "fa-solid fa-gamepad", text: "TFT, Wild Rift, Minecraft, league of legends" },
+            { icon: "fa-solid fa-heart-pulse", text: "Calisthenics & Fitness" },
+            { icon: "fa-solid fa-pen-nib", text: "Tản văn & Thơ" }
+        ]
+    },
+
+    socials: [
+        { label: "Discord", type: "discord", url: "https://discord.gg/8XZ9zpR3V7", icon: "fab fa-discord" },
+        { label: "Facebook", type: "facebook", url: "https://www.facebook.com/F.Duylam", icon: "fab fa-facebook-f" },
+        { label: "TikTok", type: "tiktok", url: "https://www.tiktok.com/@ldlam_", icon: "fab fa-tiktok" },
+        { label: "Gmail", type: "gmail", url: "https://mail.google.com/mail/?view=cm&fs=1&to=luuduylam29@gmail.com", icon: "fa-solid fa-envelope" },
+        { label: "GitHub", type: "github", url: "https://github.com/Foxkun-dev", icon: "fab fa-github" }
+    ],
+
+    secret: {
+        modalTitle: "RESTRICTED AREA",
+        modalSubtitle: "Xem bạn có xứng đáng để xem phần chìm của tôi không nhé.",
+        buttonEyebrow: "Restricted",
+        buttonLabel: "Area",
+        bestFriendTargetEncoded: "bHV1IHRoaSBtYW4gbmhp",
+        albumImages: [
+            "https://i.pinimg.com/736x/8f/c3/a2/8fc3a288414562024227361427c38525.jpg",
+            "avt.png"
+        ],
+        hashes: {
+            q1: ["5569fee58852767e54549a63c670a7b9239373162057ab9cfa115cbd7c8e0312"],
+            q2: ["cfccfcdeb2a5022c816b8c3e50353698c6994a2a7bea4b8ea6aef2fe56880f22", "4f9db7f8e5068a3ed09c4bdf2ddd980a290126b497155aba1b4a385622d13144"],
+            q3: ["edb945ceb76842650f31c6a9aca3738c8b279d26215c172000dbb359d1122565", "9fe5e0a43712f05785002103cfac2add80771a19d76f2c562633f65375ea5581", "2a043f367b9f0b049e6058c73f48e6ddcb18817643ee2670e9723b549cf92522", "bf81d5020b8144437d0264d3d4d6299efcdd0eceae863dd38d7bb3aaaf65b910", "51945df720a5a6e216939c07a49713aa1745b28c88a901548d3c499fc34a7057", "13bbbbfaaf34c58eb5865c9dd5a14f2a5f90574f2d71836d80e665fc2a534182", "99dd7c430a2df2a02d96a037c69e993b9ade9986bbcfb365db5f3e4b48f55a02", "1adb9cc750c4b720ab417abb40cb764bb123db073305311e646821a9883871fd", "df224bb7fbd8007a594eff43282bd9f20bc81e068ca0f51dc3b5bda7c6b6bfd0", "b2b8ae9ffb956e2b14cce0c2e19700ac2d9b6734f2901c3cc4d53bc0e53b7f6c"],
+            q4: [
+                ["6ca5cab77e702c787b4c14b3d3bf26bad43da606be6eed04ab0b9720120ae081", "834c3f2a14761344390c63cd617290a7e788def05f64f34e61670eba5d2a8c81", "8517b64a7dfada982abdf62810e1c248d645151dc3d2352075c5cad87b3a2221"],
+                ["09fc4d396def2851157d5a4dc35f7e86f56c079a7a95c3365f14d368f4c23454", "d6a72360eeb5ee83ad84df5da11791b59f9b26a295165a7a44719a6e3fcbd4fe"],
+                ["59a4432dd23c905b15cdbec9f74a19330b9120e7672add44930595e6fa106243", "8db8074f03421353e962756839c036480f498141e07c7af8cfeb6b36cc59e562", "0209442e115ad7bc79fd281d91423a86b619e3c711fe574b7cc198d2e3c461c4"],
+                ["5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b", "4f1d5073699e13bec20d5ad5e61ddfd4d06fd8e35fc5e4d5260eb72a968aa009", "ef260e9aa3c673af240d17a2660480361a8e081d1ffeca2a5ed0e3219fc18567", "9623c1ece5cf9eac8c087030d2c4be5747556cf40920ebfeba1fcc0cc976f123"],
+                ["3524a999125607cc498c6d0300828b0fe9ee90ca7bda75eb3eabd9133fa9a994", "ff460cf152ea8401e167a3305e73d0665154452c988abaf46fece3035bf55b09", "cde48537ca2c28084ff560826d0e6388b7c57a51497a6cb56f397289e52ff41b"]
+            ],
+            q5: ["4b2f2ae302905c6447f8b59844490cb8e072e8f90aba9bbf7785cea9ca2a4207", "57cd5be2dda0570e03573bd0bc3f22b2ceb0d9e3100c935bcfa4d3b53d5e45ba"]
+        },
+        questions: [
+            { question: "1/5 - Ngày tháng năm sinh của Duy Lâm?", placeholders: ["Nhập ngày / tháng / năm"], validator: "birthDate", error: "Sai rồi. Hãy thử lại." },
+            { question: "2/5 - Tên gọi ở nhà của tôi là gì?", placeholders: ["Nhập tên gọi ở nhà"], validator: "homeName", error: "Chưa đúng rồi. Hãy thử lại." },
+            { question: "3/5 - Thể loại nhạc mà tôi yêu thích là gì?", placeholders: ["Nhập thể loại nhạc"], validator: "musicTaste", error: "Chưa đúng rồi. Hãy thử lại." },
+            { question: "4/5 - Sở thích của tôi là gì? Trả lời ít nhất 2 ý đúng.", placeholders: ["Sở thích thứ 1", "Sở thích thứ 2"], validator: "hobbies", error: "Câu này cần ít nhất 2 ý đúng." },
+            { question: "5/5 - Tên thật của người bạn thân nhất của tôi?", placeholders: ["Nhập đầy đủ họ tên"], validator: "bestFriend", error: "Chưa đúng người rồi. Hãy nhập đầy đủ họ tên nhé!" }
+        ]
+    },
+
+    oneko: {
+        size: 32,
+        scale: 1.35,
+        speed: 10,
+        stopDistance: 48,
+        frameMs: 100,
+        bubbleTime: 2600,
+        phrases: ["Click vô tui làm gì", "Meow~", "Tui là Dylanz", "người sẽ giúp bạn khám phá profile này", "Meow", "Mlem mlem~"]
+    },
+
+    effects: {
+        enchantTexts: ["✦ MAGIC ✦", "+XP", "ENCHANT", "CRIT!", "+MANA", "RARE!", "✧ POWER ✧"],
+        enchantColors: ["#b06cff", "#7d5cff", "#59d8ff", "#fff06a", "#ffffff", "#55ff8a"],
+        auroraBands: [
+            { y: 0.25, color1: [100, 220, 180], color2: [80, 140, 255], speed: 0.0008 },
+            { y: 0.35, color1: [160, 100, 255], color2: [100, 200, 200], speed: 0.0012 },
+            { y: 0.18, color1: [60, 180, 255], color2: [120, 255, 180], speed: 0.0006 }
+        ],
+        settings: [
+            { key: "rain", label: "Mưa nền" },
+            { key: "aurora", label: "Aurora nền" },
+            { key: "lightning", label: "Sấm chớp" },
+            { key: "particles", label: "Hiệu ứng khi click" },
+            { key: "oneko", label: "Pet chạy theo chuột" },
+            { key: "floatingPhotos", label: "Ảnh bay khi zoom avatar" },
+            { key: "typing", label: "Gõ chữ tên" },
+            { key: "musicAnimations", label: "Animation nhạc" },
+            { key: "introAnimations", label: "Animation màn mở đầu" },
+            { key: "letterAnimations", label: "Animation bức thư bí mật" }
+        ]
+    },
+
+    floatingPhotoLimit: 5,
+
+    floatingPhotos: [
+        "picture/anh1.png",
+        "picture/anh2.png",
+        "picture/anh3.png",
+        "picture/anh4.png",
+        "picture/anh5.png",
+        "picture/anh6.png",
+        "picture/anh7.png",
+        "picture/anh8.png",
+        "picture/anh9.png",
+        "picture/anh10.png",
+        "picture/anh11.png",
+        "picture/anh12.png",
+        "picture/anh13.png",
+        "picture/anh14.png",
+        "picture/anh15.png",
+        "picture/anh16.png",
+        "picture/anh17.png",
+        "picture/anh18.png",
+        "picture/anh19.png",
+        "picture/anh20.png",
+        "picture/anh21.png",
+        "picture/anh22.png"
+    ],
+
+    songs: [
+        { name: "Đường tôi chở em về - Bùi Trường Linh", src: "music/music.mp3", img: "musicpt/musicpt.png" },
+        { name: "Tiny love - Thịnh Suy", src: "music/music2.mp3", img: "musicpt/musicpt2.png" },
+        { name: "3107 - W/n ft. Nâu, Duongg", src: "music/music3.mp3", img: "musicpt/musicpt3.png" },
+        { name: "So Well (Ver mới) - Ân Ngờ", src: "music/music4.mp3", img: "musicpt/musicpt4.png" },
+        { name: "Váy hoa nhí - Minh Châu", src: "music/music5.mp3", img: "musicpt/musicpt5.png" }
+    ]
+};

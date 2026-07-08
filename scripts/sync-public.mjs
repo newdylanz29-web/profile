@@ -1,0 +1,25 @@
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+const publicDir = join(root, "public");
+const staticItems = [
+    "index.html",
+    "profile-data.js",
+    "avt.png",
+    "background.gif",
+    "music",
+    "musicpt",
+    "picture"
+];
+
+rmSync(publicDir, { recursive: true, force: true });
+mkdirSync(publicDir, { recursive: true });
+
+for (const item of staticItems) {
+    const source = join(root, item);
+    if (!existsSync(source)) continue;
+    cpSync(source, join(publicDir, item), { recursive: true });
+}
+
+console.log("Synced static assets to public/");
