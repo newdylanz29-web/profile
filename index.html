@@ -802,6 +802,10 @@
         }
         .code-letter-kicker { display: block; margin-bottom: 8px; color: #f2d7a6; font-size: 0.72rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 0 14px rgba(242,215,166,0.36); }
         .code-letter-title { display: block; margin-bottom: 18px; color: #fff; font-size: 1.08rem; font-weight: 900; letter-spacing: 0; }
+        .code-letter-kicker,
+        .code-letter-title,
+        .code-letter-hint,
+        .envelope-open-cue { display: none !important; }
         .code-envelope {
             position: relative; display: block; width: min(560px, 92vw); aspect-ratio: 1.5 / 1; margin: 0 auto;
             padding: 20px; overflow: hidden; box-sizing: border-box; color: #3a3126;
@@ -2102,6 +2106,8 @@
             ...readObject('secretLetter', {})
         };
         let secretLinkLoaded = false;
+        let secretLinkUrl = '';
+        let secretLinkLabel = '';
         let secretVisitorName = '';
         let secretAwaitingName = false;
 
@@ -2164,6 +2170,7 @@
             const response = await fetch(secretLetterConfig.unlockEndpoint || '/api/secret-unlock', {
                 method: 'POST',
                 cache: 'no-store',
+                credentials: 'same-origin',
                 headers: {
                     'Accept': 'application/json',
                     'Content-Type': 'application/json'
@@ -2194,6 +2201,8 @@
             }
             if (status) status.textContent = '';
             secretLinkLoaded = false;
+            secretLinkUrl = '';
+            secretLinkLabel = '';
 
             if (stage) {
                 stage.classList.add('open');
@@ -2202,8 +2211,11 @@
             }
         }
 
-        async function loadSecretLink() {
-            if (secretLinkLoaded) return;
+        async function loadSecretLink(popupWindow = null) {
+            if (secretLinkLoaded) {
+                if (popupWindow && secretLinkUrl) popupWindow.location.href = secretLinkUrl;
+                return secretLinkUrl;
+            }
             const link = document.getElementById('secret-link-btn');
             const status = document.getElementById('secret-link-status');
             if (!link) return;
@@ -2213,27 +2225,57 @@
                 const response = await fetch(secretLetterConfig.linkEndpoint || '/api/secret-link', {
                     method: 'POST',
                     cache: 'no-store',
+                    credentials: 'same-origin',
                     headers: { 'Accept': 'application/json' }
                 });
                 if (!response.ok) throw new Error('Secret link request failed');
                 const payload = await response.json();
                 if (!payload || !payload.url) throw new Error('Secret link is empty');
-                link.href = payload.url;
+                secretLinkUrl = payload.url;
+                secretLinkLabel = payload.label || secretLetterConfig.linkLabel || 'Mở đường link bí mật';
+                link.href = secretLinkUrl;
                 link.hidden = false;
                 const linkText = link.querySelector('span');
-                if (linkText) linkText.textContent = payload.label || secretLetterConfig.linkLabel || 'Mở đường link bí mật';
+                if (linkText) linkText.textContent = secretLinkLabel;
                 if (status) status.textContent = 'Link đã sẵn sàng.';
                 secretLinkLoaded = true;
+                if (popupWindow) popupWindow.location.href = secretLinkUrl;
+                return secretLinkUrl;
             } catch (error) {
                 if (status) status.textContent = 'Link vẫn đang bị khóa hoặc Cloudflare chưa cấu hình xong.';
+                if (popupWindow) popupWindow.close();
+                return '';
             }
         }
 
-        function openPaperLetter() {
+        function togglePaperLetter() {
             const stage = document.getElementById('secret-letter-stage');
             if (!stage) return;
+            if (stage.classList.contains('opened')) {
+                stage.classList.remove('opened');
+                return;
+            }
             stage.classList.add('opened');
             loadSecretLink();
+        }
+
+        async function handleSecretLinkClick(event) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (secretLinkUrl) {
+                window.open(secretLinkUrl, '_blank', 'noopener,noreferrer');
+                return;
+            }
+
+            const popupWindow = window.open('about:blank', '_blank');
+            if (!popupWindow) {
+                const status = document.getElementById('secret-link-status');
+                if (status) status.textContent = 'Trình duyệt đang chặn tab mới, hãy cho phép pop-up rồi bấm lại.';
+                return;
+            }
+            popupWindow.opener = null;
+            await loadSecretLink(popupWindow);
         }
 
         function closeSecretLetter() {
@@ -2245,10 +2287,14 @@
 
         const codeLetterButton = document.getElementById('code-letter');
         const closeLetterButton = document.getElementById('secret-letter-close');
+        const paperLetter = document.getElementById('paper-letter');
+        const secretLinkButton = document.getElementById('secret-link-btn');
         codeLetterButton && codeLetterButton.addEventListener('click', (event) => {
             event.stopPropagation();
-            openPaperLetter();
+            togglePaperLetter();
         });
+        paperLetter && paperLetter.addEventListener('click', (event) => event.stopPropagation());
+        secretLinkButton && secretLinkButton.addEventListener('click', handleSecretLinkClick);
         closeLetterButton && closeLetterButton.addEventListener('click', closeSecretLetter);
         document.addEventListener('keydown', (event) => {
             const stage = document.getElementById('secret-letter-stage');
