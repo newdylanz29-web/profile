@@ -44,7 +44,8 @@ export async function onRequestPost(context) {
 
     return jsonResponse({
         url: secretUrl,
-        label: secretLabel
+        label: secretLabel,
+        visitorName: session.visitorName || ""
     });
 }
 

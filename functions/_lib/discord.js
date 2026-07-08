@@ -7,21 +7,21 @@ export const DISCORD_TOKEN_KEY = "discord:token";
 export const DISCORD_STATE_COOKIE = "holyfox_discord_state";
 
 const USER_FLAG_BADGES = [
-    { bit: 1 << 0, label: "Staff" },
-    { bit: 1 << 1, label: "Partner" },
-    { bit: 1 << 2, label: "HypeSquad" },
-    { bit: 1 << 3, label: "Bug Hunter" },
-    { bit: 1 << 6, label: "Bravery" },
-    { bit: 1 << 7, label: "Brilliance" },
-    { bit: 1 << 8, label: "Balance" },
-    { bit: 1 << 9, label: "Early Supporter" },
-    { bit: 1 << 10, label: "Team" },
-    { bit: 1 << 14, label: "Bug Hunter 2" },
-    { bit: 1 << 16, label: "Verified Bot" },
-    { bit: 1 << 17, label: "Early Developer" },
-    { bit: 1 << 18, label: "Moderator Alumni" },
-    { bit: 1 << 19, label: "HTTP Bot" },
-    { bit: 1 << 22, label: "Active Developer" }
+    { bit: 1 << 0, id: "staff", label: "Staff", icon: "fa-solid fa-shield-halved", color: "#6aa7ff" },
+    { bit: 1 << 1, id: "partner", label: "Partner", icon: "fa-solid fa-handshake", color: "#5b8cff" },
+    { bit: 1 << 2, id: "hypesquad", label: "HypeSquad", icon: "fa-solid fa-house", color: "#ff5fb7" },
+    { bit: 1 << 3, id: "bug_hunter", label: "Bug Hunter", icon: "fa-solid fa-bug", color: "#5ee36f" },
+    { bit: 1 << 6, id: "bravery", label: "Bravery", icon: "fa-solid fa-fire", color: "#9b84ff" },
+    { bit: 1 << 7, id: "brilliance", label: "Brilliance", icon: "fa-solid fa-gem", color: "#f05fff" },
+    { bit: 1 << 8, id: "balance", label: "Balance", icon: "fa-solid fa-scale-balanced", color: "#45ddc0" },
+    { bit: 1 << 9, id: "early_supporter", label: "Early Supporter", icon: "fa-solid fa-circle-nodes", color: "#b3c0d8" },
+    { bit: 1 << 10, id: "team", label: "Team", icon: "fa-solid fa-users", color: "#91a6ff" },
+    { bit: 1 << 14, id: "bug_hunter_2", label: "Bug Hunter 2", icon: "fa-solid fa-bug-slash", color: "#70ff84" },
+    { bit: 1 << 16, id: "verified_bot", label: "Verified Bot", icon: "fa-solid fa-check", color: "#5dd6ff" },
+    { bit: 1 << 17, id: "early_developer", label: "Early Developer", icon: "fa-solid fa-code", color: "#7785ff" },
+    { bit: 1 << 18, id: "moderator_alumni", label: "Moderator Alumni", icon: "fa-solid fa-hammer", color: "#f6bf4f" },
+    { bit: 1 << 19, id: "http_bot", label: "HTTP Bot", icon: "fa-solid fa-link", color: "#9ba4ff" },
+    { bit: 1 << 22, id: "active_developer", label: "Active Developer", icon: "fa-solid fa-wrench", color: "#5865f2" }
 ];
 
 export function getDiscordStore(env) {
@@ -99,13 +99,27 @@ export function discordGuildIconUrl(guild, size = 96) {
 export function mapDiscordBadges(publicFlags = 0) {
     return USER_FLAG_BADGES
         .filter(badge => (Number(publicFlags) & badge.bit) === badge.bit)
-        .map(badge => badge.label);
+        .map(({ bit, ...badge }) => badge);
 }
 
 export function buildPublicDiscordProfile(user, guilds = []) {
     const publicFlags = Number(user?.public_flags || 0);
     const displayName = user?.global_name || user?.username || "Discord";
     const primaryGuild = user?.primary_guild || null;
+    const primaryGuildId = primaryGuild?.identity_guild_id || "";
+    const matchedPrimaryGuild = primaryGuildId && Array.isArray(guilds)
+        ? guilds.find(guild => guild.id === primaryGuildId)
+        : null;
+    const badges = mapDiscordBadges(publicFlags);
+    const premiumType = Number(user?.premium_type || 0);
+    if (premiumType > 0) {
+        badges.unshift({
+            id: "nitro",
+            label: premiumType === 2 ? "Nitro" : "Nitro Basic",
+            icon: "fa-solid fa-gem",
+            color: "#ff73fa"
+        });
+    }
 
     return {
         connected: true,
@@ -120,11 +134,15 @@ export function buildPublicDiscordProfile(user, guilds = []) {
             bannerUrl: discordBannerUrl(user),
             decorationUrl: discordAvatarDecorationUrl(user?.avatar_decoration_data),
             publicFlags,
-            badges: mapDiscordBadges(publicFlags),
+            premiumType,
+            accentColor: user?.accent_color || null,
+            badges,
             primaryGuild: primaryGuild ? {
-                id: primaryGuild.identity_guild_id || "",
+                id: primaryGuildId,
                 tag: primaryGuild.identity_enabled === false ? "" : primaryGuild.tag || "",
-                badge: primaryGuild.badge || ""
+                badge: primaryGuild.badge || "",
+                name: matchedPrimaryGuild?.name || "",
+                iconUrl: discordGuildIconUrl(matchedPrimaryGuild)
             } : null,
             collectibles: user?.collectibles || null
         },

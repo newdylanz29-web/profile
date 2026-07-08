@@ -213,7 +213,7 @@
         @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-6px);} 60% {transform: translateY(-3px);} }
 
         /* --- CONTACT METHODS (LIQUID GLASS SOCIAL BUTTONS) --- */
-        .socials.example-2 { list-style: none; display: flex; justify-content: center; align-items: center; gap: 14px; margin: 0 0 25px 0; padding: 0; }
+        .socials.example-2 { list-style: none; position: fixed; left: 18px; bottom: 68px; z-index: 12000; display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0; padding: 0; }
         .socials.example-2 .icon-content { position: relative; }
         .socials.example-2, .socials.example-2 * { text-decoration: none !important; text-decoration-line: none !important; }
         .socials.example-2::before, .socials.example-2::after, .socials.example-2 .icon-content::before, .socials.example-2 .icon-content::after { content: none !important; display: none !important; height: 0 !important; width: 0 !important; border: 0 !important; background: transparent !important; }
@@ -357,6 +357,147 @@
         }
         .discord-strip.needs-connect .discord-connect,
         .discord-strip.error .discord-connect { display: inline-flex; }
+        .discord-strip {
+            position: relative;
+            min-height: 96px;
+            margin: 0 0 18px;
+            padding: 14px 14px;
+            overflow: hidden;
+            border-radius: 18px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: linear-gradient(135deg, rgba(42,55,68,0.72), rgba(13,18,26,0.58));
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), 0 12px 32px rgba(0,0,0,0.24);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+        .discord-strip::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 20% 10%, rgba(88,101,242,0.34), transparent 32%),
+                linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0));
+            opacity: 0.82;
+        }
+        .discord-avatar-frame {
+            z-index: 1;
+            width: 66px;
+            height: 66px;
+        }
+        .discord-avatar {
+            border: 3px solid rgba(255,255,255,0.18);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.32);
+        }
+        .discord-decoration {
+            inset: -14px;
+            width: 94px;
+            height: 94px;
+        }
+        .discord-body {
+            position: relative;
+            z-index: 1;
+        }
+        .discord-name {
+            font-size: 1.08rem;
+            line-height: 1.12;
+        }
+        .discord-status-text {
+            color: #39e68c;
+            font-weight: 800;
+        }
+        .discord-badges {
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .discord-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            color: #06110f;
+            background: var(--badge-color, #9aa6ff);
+            font-size: 0.66rem;
+            box-shadow: 0 0 12px color-mix(in srgb, var(--badge-color, #9aa6ff) 46%, transparent);
+        }
+        .discord-badge span { display: none; }
+        .discord-server-icon {
+            position: relative;
+            z-index: 1;
+            display: none;
+            flex: 0 0 auto;
+            width: 62px;
+            height: 62px;
+            margin-left: auto;
+            border-radius: 16px;
+            object-fit: cover;
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: 0 10px 26px rgba(0,0,0,0.3);
+        }
+        .discord-server-icon.show { display: block; }
+        #secret-btn-trigger {
+            position: fixed;
+            top: 18px;
+            right: 74px;
+            z-index: 13000;
+            width: 44px;
+            height: 44px;
+            margin: 0;
+            padding: 0;
+            border-radius: 999px;
+            gap: 0;
+            overflow: hidden;
+        }
+        #secret-btn-trigger .secret-logo {
+            width: 44px;
+            height: 44px;
+            margin: 0;
+        }
+        #secret-btn-trigger .button-text {
+            width: 0;
+            opacity: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            transition: width 0.28s ease, opacity 0.22s ease;
+        }
+        #secret-btn-trigger:hover {
+            width: 174px;
+            padding-right: 14px;
+            justify-content: flex-start;
+        }
+        #secret-btn-trigger:hover .secret-logo {
+            transform: rotate(180deg) scale(1.08);
+        }
+        #secret-btn-trigger:hover .button-text {
+            width: 112px;
+            opacity: 1;
+        }
+        .like-counter {
+            position: fixed;
+            left: 104px;
+            bottom: 18px;
+            z-index: 12000;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 72px;
+            padding: 9px 12px;
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 999px;
+            color: rgba(255,255,255,0.9);
+            background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.035));
+            box-shadow: 0 10px 28px rgba(0,0,0,0.28), inset 0 0 0 1px rgba(255,255,255,0.05);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            cursor: pointer !important;
+            font-weight: 800;
+        }
+        .like-counter.liked { color: #ff8fb1; border-color: rgba(255,143,177,0.32); }
+        .like-counter.loading, .like-counter.offline { opacity: 0.55; }
+        .secret-name-wrap { animation: secretQuestionIn 0.32s ease both; }
 
         /* =========================================================
            BUTTON RESTRICTED AREA
@@ -385,6 +526,42 @@
         .button-text { display: flex; flex-direction: column; line-height: 1.2; transition: transform 0.3s ease; position: relative; z-index: 2; text-align: left; }
         .button-text span:first-child { font-size: 10px; text-transform: uppercase; color: var(--text-secondary); font-weight: 500; letter-spacing: 1px; }
         .button-text span:last-child { font-size: 15px; text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 0 8px rgba(255,255,255,0.4); }
+        #secret-btn-trigger {
+            position: fixed;
+            top: 18px;
+            right: 74px;
+            z-index: 13000;
+            width: 44px;
+            height: 44px;
+            margin: 0;
+            padding: 0;
+            border-radius: 999px;
+            justify-content: flex-start;
+        }
+        #secret-btn-trigger .secret-logo {
+            width: 44px;
+            height: 44px;
+            margin: 0;
+            font-size: 1.12rem;
+        }
+        #secret-btn-trigger .button-text {
+            width: 0;
+            opacity: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            transition: width 0.28s ease, opacity 0.22s ease;
+        }
+        #secret-btn-trigger:hover {
+            width: 174px;
+            padding-right: 14px;
+        }
+        #secret-btn-trigger:hover .secret-logo {
+            transform: rotate(180deg) scale(1.08);
+        }
+        #secret-btn-trigger:hover .button-text {
+            width: 112px;
+            opacity: 1;
+        }
 
         .player-area { 
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.02)); 
@@ -786,6 +963,12 @@
         .view-counter.offline { opacity: 0.45; }
         @media (max-width: 480px) {
             .view-counter { left: 12px; bottom: 12px; padding: 8px 10px; min-width: 64px; font-size: 0.8rem; }
+            .like-counter { left: 88px; bottom: 12px; padding: 8px 10px; min-width: 58px; font-size: 0.8rem; }
+            .socials.example-2 { left: 12px; bottom: 58px; gap: 8px; }
+            .socials.example-2 .icon-content a { width: 42px; height: 42px; }
+            .socials.example-2 .icon-content a i { font-size: 1.08rem; }
+            #secret-btn-trigger { top: 14px; right: 66px; }
+            #secret-btn-trigger:hover { width: 156px; }
         }
     </style>
 </head>
@@ -1003,6 +1186,7 @@
                 <div class="discord-activity" id="discord-activity">RPC: waiting</div>
                 <div class="discord-badges" id="discord-badges"></div>
             </div>
+            <img class="discord-server-icon" id="discord-server-icon" alt="Discord guild icon">
             <a class="discord-connect hover-target" id="discord-connect" href="/api/discord/login">Connect</a>
         </div>
 
@@ -1058,7 +1242,12 @@
         <span id="view-count">--</span>
     </div>
 
-    <script src="profile-data.js?v=20260708-discord"></script>
+    <button id="like-counter" class="like-counter loading hover-target" type="button" title="Like">
+        <i class="fa-solid fa-heart"></i>
+        <span id="like-count">--</span>
+    </button>
+
+    <script src="profile-data.js?v=20260708-discord-like-secret-ui"></script>
     <script>
         document.onkeydown = function(e) {
             if(e.keyCode == 123) { return false; } 
@@ -1244,11 +1433,33 @@
             if (!container) return;
             container.replaceChildren();
 
-            const list = Array.isArray(badges) && badges.length ? badges : ['No public badges'];
-            list.forEach(label => {
+            const allBadges = [
+                ...(Array.isArray(badges) ? badges : []),
+                ...readArray('discord.extraBadges', [])
+            ];
+            const uniqueBadges = [];
+            const seen = new Set();
+
+            allBadges.forEach(item => {
+                const badge = typeof item === 'string'
+                    ? { id: item.toLowerCase().replace(/\s+/g, '_'), label: item, icon: 'fa-solid fa-certificate', color: '#9aa6ff' }
+                    : item;
+                const id = badge?.id || badge?.label;
+                if (!id || seen.has(id)) return;
+                seen.add(id);
+                uniqueBadges.push(badge);
+            });
+
+            uniqueBadges.forEach(item => {
                 const badge = document.createElement('span');
+                const icon = document.createElement('i');
+                const label = document.createElement('span');
                 badge.className = 'discord-badge';
-                badge.textContent = label;
+                badge.title = item.label || item.id || 'Discord badge';
+                badge.style.setProperty('--badge-color', item.color || '#9aa6ff');
+                icon.className = item.icon || 'fa-solid fa-certificate';
+                label.textContent = item.label || item.id || 'Badge';
+                badge.append(icon, label);
                 container.appendChild(badge);
             });
         }
@@ -1259,10 +1470,12 @@
             const avatar = document.getElementById('discord-avatar');
             const decoration = document.getElementById('discord-decoration');
             const connect = document.getElementById('discord-connect');
+            const serverIcon = document.getElementById('discord-server-icon');
             const displayName = user.displayName || user.globalName || user.username || 'Discord';
             const username = user.username ? `@${user.username}` : '@discord';
             const status = presence?.status || 'offline';
             const guildTag = user.primaryGuild?.tag || '';
+            const guildIconUrl = user.primaryGuild?.iconUrl || payload?.guilds?.find(guild => guild.iconUrl)?.iconUrl || '';
 
             if (avatar && user.avatarUrl) avatar.src = user.avatarUrl;
             if (avatar) avatar.alt = `${displayName} Discord avatar`;
@@ -1289,6 +1502,15 @@
                 tag.textContent = guildTag ? guildTag : '';
                 tag.classList.toggle('show', Boolean(guildTag));
             }
+            if (serverIcon) {
+                if (guildIconUrl) {
+                    serverIcon.src = guildIconUrl;
+                    serverIcon.classList.add('show');
+                } else {
+                    serverIcon.removeAttribute('src');
+                    serverIcon.classList.remove('show');
+                }
+            }
 
             if (connect) connect.hidden = true;
             setDiscordState('ready');
@@ -1306,6 +1528,8 @@
 
             const tag = document.getElementById('discord-guild-tag');
             if (tag) tag.classList.remove('show');
+            const serverIcon = document.getElementById('discord-server-icon');
+            if (serverIcon) serverIcon.classList.remove('show');
 
             if (connect) {
                 connect.href = config.loginEndpoint || '/api/discord/login';
@@ -1484,6 +1708,62 @@
         }
 
         initViewCounter();
+
+        async function initLikeCounter() {
+            const config = readObject('likeButton', {
+                enabled: true,
+                endpoint: '/api/like',
+                label: 'Like'
+            });
+            const button = document.getElementById('like-counter');
+            const countEl = document.getElementById('like-count');
+            if (!button || !countEl || config.enabled === false) {
+                if (button) button.style.display = 'none';
+                return;
+            }
+
+            button.title = config.label || 'Like';
+
+            const applyLikePayload = (payload) => {
+                const likes = Number(payload.likes);
+                countEl.textContent = Number.isFinite(likes) ? likes.toLocaleString('vi-VN') : '--';
+                button.classList.toggle('liked', Boolean(payload.liked));
+                button.classList.remove('loading', 'offline');
+            };
+
+            try {
+                const response = await fetch(config.endpoint || '/api/like', {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { Accept: 'application/json' }
+                });
+                if (!response.ok) throw new Error('Like state failed');
+                applyLikePayload(await response.json());
+            } catch {
+                countEl.textContent = '--';
+                button.classList.remove('loading');
+                button.classList.add('offline');
+            }
+
+            button.addEventListener('click', async () => {
+                if (button.classList.contains('liked')) return;
+                button.classList.add('loading');
+                try {
+                    const response = await fetch(config.endpoint || '/api/like', {
+                        method: 'POST',
+                        cache: 'no-store',
+                        headers: { Accept: 'application/json' }
+                    });
+                    if (!response.ok) throw new Error('Like failed');
+                    applyLikePayload(await response.json());
+                } catch {
+                    button.classList.remove('loading');
+                    button.classList.add('offline');
+                }
+            });
+        }
+
+        initLikeCounter();
         initDiscordProfile();
 
         const EFFECT_STORAGE_KEY = 'holyfox-effect-settings-v1';
@@ -1679,17 +1959,34 @@
             ],
             paperHint: 'Bấm vào phong thư để kéo tờ giấy ra.',
             linkLabel: 'Mở đường link bí mật',
+            namePrompt: 'Nhập tên của bạn để nhận thư',
+            namePlaceholder: 'Tên của bạn',
+            nameRequiredMessage: 'Nhập tên đã nhé.',
             unlockEndpoint: '/api/secret-unlock',
             linkEndpoint: '/api/secret-link',
             ...readObject('secretLetter', {})
         };
         let secretLinkLoaded = false;
+        let secretVisitorName = '';
+        let secretAwaitingName = false;
+
+        function secretNameForLetter() {
+            return (secretVisitorName || 'bạn').trim();
+        }
+
+        function personalizeSecretText(text) {
+            return String(text || '').replaceAll('{name}', secretNameForLetter());
+        }
 
         function renderSecretLetter() {
             setText('#code-letter-kicker', secretLetterConfig.title || 'ACCESS GRANTED');
             setText('#code-letter-title', secretLetterConfig.subtitle || 'Phong thư được dựng bằng code');
             setText('#code-letter-hint', secretLetterConfig.paperHint || 'Bấm vào phong thư để kéo tờ giấy ra.');
-            setText('#paper-letter-title', secretLetterConfig.paperTitle || 'Cảm ơn bạn');
+            const rawPaperTitle = secretLetterConfig.paperTitle || 'Cảm ơn {name}';
+            const paperTitle = rawPaperTitle.includes('{name}')
+                ? personalizeSecretText(rawPaperTitle)
+                : `Cảm ơn ${secretNameForLetter()}`;
+            setText('#paper-letter-title', paperTitle);
 
             const codePattern = document.getElementById('code-envelope-pattern');
             if (codePattern) {
@@ -1711,9 +2008,15 @@
             const paperBody = document.getElementById('paper-letter-body');
             if (paperBody) {
                 paperBody.replaceChildren();
-                readArray('secretLetter.paperLines', secretLetterConfig.paperLines).forEach(line => {
+                const paperLines = readArray('secretLetter.paperLines', secretLetterConfig.paperLines);
+                if (!paperLines.some(line => String(line).includes('{name}'))) {
+                    const intro = document.createElement('p');
+                    intro.textContent = `Cảm ơn ${secretNameForLetter()} vì đã trả lời đúng cả 5 câu.`;
+                    paperBody.appendChild(intro);
+                }
+                paperLines.forEach(line => {
                     const p = document.createElement('p');
-                    p.textContent = line;
+                    p.textContent = personalizeSecretText(line);
                     paperBody.appendChild(p);
                 });
             }
@@ -1730,7 +2033,7 @@
                     'Accept': 'application/json',
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ answers: secretAnswers })
+                body: JSON.stringify({ answers: secretAnswers, visitorName: secretVisitorName })
             });
             if (!response.ok) throw new Error('Secret server unlock failed');
             const payload = await response.json();
@@ -1883,8 +2186,15 @@
         function resetSecretQuiz() {
             secretStep = 0;
             secretAnswers.length = 0;
+            secretVisitorName = '';
+            secretAwaitingName = false;
             const msg = document.getElementById('secret-message');
             if (msg) msg.textContent = '';
+            const submitBtn = document.querySelector('.secret-submit');
+            if (submitBtn) {
+                submitBtn.textContent = 'NEXT';
+                submitBtn.disabled = false;
+            }
         }
 
         function normalizeSecretText(str) { return String(str || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9\s/]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -1926,10 +2236,69 @@
             });
         }
 
+        function renderSecretNamePrompt() {
+            secretAwaitingName = true;
+            const wrap = document.getElementById('secret-question-wrap');
+            const label = document.getElementById('secret-step-label');
+            const percent = document.getElementById('secret-step-percent');
+            const fill = document.getElementById('secret-progress-fill');
+            const msg = document.getElementById('secret-message');
+            const submitBtn = document.querySelector('.secret-submit');
+
+            if (label) label.textContent = 'ACCESS NAME';
+            if (percent) percent.textContent = '100%';
+            if (fill) fill.style.width = '100%';
+            if (msg) msg.textContent = '';
+            if (submitBtn) submitBtn.textContent = 'OPEN';
+
+            wrap.classList.remove('out');
+            wrap.innerHTML = `
+                <div class="secret-name-wrap">
+                    <div class="secret-question">${secretLetterConfig.namePrompt || 'Nhập tên của bạn để nhận thư'}</div>
+                    <input type="text" class="secret-input" data-secret-name-input placeholder="${secretLetterConfig.namePlaceholder || 'Tên của bạn'}" autocomplete="name" maxlength="80">
+                </div>
+            `;
+
+            const input = wrap.querySelector('[data-secret-name-input]');
+            setTimeout(() => input && input.focus(), 80);
+            input && input.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') submitSecretStep();
+                if (event.key === 'Escape') closeSecret();
+            });
+        }
+
+        async function submitSecretName() {
+            const input = document.querySelector('[data-secret-name-input]');
+            const msg = document.getElementById('secret-message');
+            const submitBtn = document.querySelector('.secret-submit');
+            const value = input ? input.value.trim().replace(/\s+/g, ' ') : '';
+
+            if (!value) {
+                if (input) input.classList.add('error');
+                if (msg) msg.textContent = secretLetterConfig.nameRequiredMessage || 'Nhập tên đã nhé.';
+                return;
+            }
+
+            secretVisitorName = value.slice(0, 80);
+            if (msg) msg.textContent = 'Đúng rồi, đang mở khóa thư bí mật...';
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                await unlockSecretOnServer();
+            } catch (error) {}
+            if (submitBtn) submitBtn.disabled = false;
+            openSecretLetter();
+            resetSecretQuiz();
+        }
+
         let secretSubmitting = false;
 
         async function submitSecretStep() {
             if (secretSubmitting) return;
+            if (secretAwaitingName) {
+                await submitSecretName();
+                return;
+            }
 
             const q = secretQuestions[secretStep];
             const wrap = document.getElementById('secret-question-wrap');
@@ -1964,12 +2333,8 @@
             createParticles(window.innerWidth / 2, window.innerHeight / 2);
 
             if (secretStep >= secretQuestions.length - 1) {
-                msg.textContent = 'Đúng rồi, đang mở khóa thư bí mật...';
-                try {
-                    await unlockSecretOnServer();
-                } catch (error) {}
-                openSecretLetter();
-                resetSecretQuiz();
+                msg.textContent = 'Đúng cả 5 câu rồi.';
+                renderSecretNamePrompt();
                 return;
             }
 

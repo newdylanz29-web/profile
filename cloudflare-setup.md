@@ -114,6 +114,31 @@ What can show:
 - Primary guild/server tag if Discord returns it.
 - Live status/RPC only when Lanyard is enabled and your Discord account is available there.
 
+## Like and secret unlock logs
+
+New endpoints:
+
+- `/api/like`
+- `/api/secret-unlock`
+
+The like button stores:
+
+- `likes:total`
+- `like:<hashed-ip>`
+
+The secret quiz stores successful unlocks:
+
+- `secret-unlocks:total`
+- `secret-unlock:<date>:<hashed-ip>`
+
+These records use the existing KV binding:
+
+- `PROFILE_VIEWS`
+
+Optional notification:
+
+- Add `SECRET_UNLOCK_WEBHOOK_URL` as a Cloudflare Secret if you want a Discord webhook notification whenever someone answers all 5 questions and enters their name.
+
 ## 3. Deploy
 
 Project hiện hỗ trợ 2 cách deploy.
