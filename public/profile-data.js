@@ -2,7 +2,10 @@ window.PROFILE_DATA = {
     document: {
         title: "HolyFox | Profile",
         icon: "avt.png",
-        background: "background.gif"
+        background: "background.gif",
+        backgroundOptimized: "background.webp",
+        backgroundPoster: "background-poster.webp",
+        backgroundVideo: ""
     },
 
     intro: {
@@ -33,7 +36,7 @@ window.PROFILE_DATA = {
 
     secretLetter: {
         title: "ACCESS GRANTED",
-        subtitle: "Phong thư được dựng bằng code",
+        subtitle: "",
         codeLines: [
             "const nguoiMoDuocThu = 'bạn';",
             "const loiCamOn = 'cảm ơn vì đã đi tới tận đây';",

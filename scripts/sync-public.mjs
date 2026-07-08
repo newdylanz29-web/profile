@@ -8,6 +8,10 @@ const staticItems = [
     "profile-data.js",
     "avt.png",
     "background.gif",
+    "background.webp",
+    "background-poster.webp",
+    "background.webm",
+    "background.mp4",
     "music",
     "musicpt",
     "picture"

@@ -34,7 +34,7 @@
 
         #bg-layer {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2; 
-            background-image: url('background.gif'); 
+            background-image: url('background-poster.webp'); 
             background-size: cover; background-position: center;
             filter: brightness(0.5) blur(4px); 
             transform: scale(1.05) translateZ(0); 
@@ -42,11 +42,19 @@
             will-change: filter, transform;
             contain: strict;
         }
+        #bg-video {
+            position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
+            opacity: 0; pointer-events: none; filter: brightness(0.5) blur(4px);
+            transform: scale(1.05) translateZ(0);
+            transition: opacity 0.8s ease-out, filter 0.8s ease-out, transform 0.8s ease-out;
+        }
+        #bg-video.active { opacity: 1; }
         @media (hover: hover) {
             body:hover #bg-layer { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
+            body:hover #bg-video { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
         }
         /* Touch reveal for mobile */
-        body.bg-revealed #bg-layer { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
+        body.bg-revealed #bg-layer, body.bg-revealed #bg-video { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
         /* Touch "click me" effect on enter button */
         body.btn-touched .enter-uiverse-button::after { content: "Click me..."; top: -135%; transform: translate(-50%, 0); font-size: 22px; color: #ffffff; letter-spacing: 3px; text-shadow: 0 0 10px #fff, 0 0 25px rgba(255,255,255,0.55); }
 
@@ -657,6 +665,7 @@
 <body oncontextmenu="return false">
 
     <div id="bg-layer"></div>
+    <video id="bg-video" muted loop playsinline preload="none" aria-hidden="true"></video>
     <canvas id="lightning-canvas"></canvas>
     <canvas id="rain-canvas"></canvas>
     <canvas id="aurora-canvas"></canvas>
@@ -903,7 +912,7 @@
         <span id="view-count">--</span>
     </div>
 
-    <script src="profile-data.js?v=20260707-secret-settings"></script>
+    <script src="profile-data.js?v=20260708-lag-optimizations"></script>
     <script>
         document.onkeydown = function(e) {
             if(e.keyCode == 123) { return false; } 
@@ -1045,14 +1054,70 @@
             });
         }
 
+        let activateAnimatedBackground = () => {};
+
+        function setupBackgroundMedia({ background, backgroundOptimized, backgroundPoster, backgroundVideo }) {
+            const bgLayer = document.getElementById('bg-layer');
+            const bgVideo = document.getElementById('bg-video');
+            if (!bgLayer) return;
+
+            const poster = backgroundPoster || background || 'background.gif';
+            const animated = backgroundOptimized || background || 'background.gif';
+            const saveData = navigator.connection && navigator.connection.saveData;
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const mobileViewport = window.innerWidth < 768;
+            let activated = false;
+
+            bgLayer.style.backgroundImage = `url('${poster}')`;
+            if (bgVideo) {
+                bgVideo.classList.remove('active');
+                bgVideo.removeAttribute('src');
+                bgVideo.load();
+            }
+
+            activateAnimatedBackground = () => {
+                if (activated || saveData || reducedMotion || mobileViewport) return;
+                activated = true;
+
+                if (backgroundVideo && bgVideo) {
+                    bgVideo.poster = poster;
+                    bgVideo.src = backgroundVideo;
+                    bgVideo.load();
+                    bgVideo.addEventListener('canplay', () => {
+                        bgVideo.classList.add('active');
+                        bgVideo.play().catch(() => {});
+                    }, { once: true });
+                    return;
+                }
+
+                if (!animated || animated === poster) return;
+                const image = new Image();
+                image.onload = () => {
+                    bgLayer.style.backgroundImage = `url('${animated}'), url('${poster}')`;
+                };
+                image.onerror = () => {
+                    if (!background || background === animated) return;
+                    const fallback = new Image();
+                    fallback.onload = () => {
+                        bgLayer.style.backgroundImage = `url('${background}'), url('${poster}')`;
+                    };
+                    fallback.src = background;
+                };
+                image.src = animated;
+            };
+        }
+
         function applyProfileData() {
             const firstSong = readArray('songs', [{ img: 'musicpt/musicpt.png' }])[0];
             const favicon = document.querySelector('link[rel="icon"]');
             const background = readData('document.background', 'background.gif');
+            const backgroundOptimized = readData('document.backgroundOptimized', '');
+            const backgroundPoster = readData('document.backgroundPoster', 'background-poster.webp');
+            const backgroundVideo = readData('document.backgroundVideo', '');
 
             document.title = readData('document.title', 'HolyFox | Profile');
             if (favicon) favicon.href = readData('document.icon', 'avt.png');
-            if (background) document.getElementById('bg-layer').style.backgroundImage = `url('${background}')`;
+            setupBackgroundMedia({ background, backgroundOptimized, backgroundPoster, backgroundVideo });
 
             renderIntroBrand();
             renderZoomBio();
@@ -2128,10 +2193,29 @@
         const playlistClose = document.getElementById('playlist-close');
         const progFill = document.getElementById('prog-fill'), songNameContainer = document.getElementById('song-name-container');
 
-        const audioPool = songs.map(song => {
-            const a = new Audio(); a.preload = 'auto'; a.src = song.src; a.loop = false; return a;
-        });
-        let currentAudio = audioPool[0];
+        const audioPool = new Array(songs.length).fill(null);
+        let currentAudio = null;
+
+        function handleAudioEnded() {
+            if (!isLooping) {
+                index = (index + 1) % songs.length;
+                load(index);
+                safePlay();
+            }
+        }
+
+        function getAudio(i) {
+            if (!audioPool[i]) {
+                const a = new Audio();
+                a.preload = 'none';
+                a.loop = isLooping;
+                a.addEventListener('ended', handleAudioEnded);
+                audioPool[i] = a;
+            }
+
+            if (!audioPool[i].src) audioPool[i].src = songs[i].src;
+            return audioPool[i];
+        }
 
         function updatePlaylistActive() { if (!playlistList) return; playlistList.querySelectorAll('.playlist-item').forEach((btn, i) => { btn.classList.toggle('active', i === index); }); }
         function renderPlaylist() { if (!playlistList) return; playlistList.innerHTML = songs.map((song, i) => ` <button class="playlist-item hover-target ${i === index ? 'active' : ''}" type="button" data-index="${i}"> <img class="playlist-thumb" src="${song.img}" alt="Ảnh bài ${i + 1}"> <span class="playlist-meta"> <span class="playlist-song-name">${song.name}</span> <span class="playlist-song-sub">Track ${String(i + 1).padStart(2, '0')}</span> </span> <i class="fa-solid fa-play playlist-now"></i> </button> `).join(''); }
@@ -2140,7 +2224,14 @@
 
         function load(i) {
             diskImg.style.transition = 'opacity 0.25s ease, transform 0.25s ease'; diskImg.style.opacity = '0'; diskImg.style.transform = 'scale(0.85) rotate(-10deg)';
-            const prev = currentAudio; currentAudio = audioPool[i]; currentAudio.currentTime = 0; if (prev !== currentAudio) { prev.pause(); prev.currentTime = 0; }
+            const prev = currentAudio;
+            currentAudio = getAudio(i);
+            currentAudio.loop = isLooping;
+            try { currentAudio.currentTime = 0; } catch (error) {}
+            if (prev && prev !== currentAudio) {
+                prev.pause();
+                try { prev.currentTime = 0; } catch (error) {}
+            }
             setTimeout(() => { diskImg.src = songs[i].img; diskImg.style.opacity = '1'; diskImg.style.transform = ''; diskImg.style.transition = ''; }, 260);
             songNameContainer.style.transition = 'opacity 0.2s ease, transform 0.2s ease'; songNameContainer.style.opacity = '0'; songNameContainer.style.transform = 'translateX(-12px)';
             setTimeout(() => {
@@ -2151,24 +2242,37 @@
         }
 
         function setPlaying(playing) { if (playing) { playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>'; diskImg.classList.add('playing'); } else { playBtn.innerHTML = '<i class="fa-solid fa-play"></i>'; diskImg.classList.remove('playing'); } }
-        function safePlay() { if (currentAudio.readyState >= 3) { currentAudio.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); } else { diskImg.style.opacity = '0.4'; const onReady = () => { diskImg.style.opacity = '1'; currentAudio.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); currentAudio.removeEventListener('canplaythrough', onReady); }; currentAudio.addEventListener('canplaythrough', onReady); } }
+        function safePlay() {
+            if (!currentAudio) load(index);
+            if (!currentAudio) return;
+            currentAudio.preload = 'auto';
+            diskImg.style.opacity = '0.75';
+            currentAudio.play()
+                .then(() => {
+                    diskImg.style.opacity = '1';
+                    setPlaying(true);
+                })
+                .catch(() => {
+                    diskImg.style.opacity = '1';
+                    setPlaying(false);
+                });
+        }
 
         let hasEnteredProfile = false;
         overlay.addEventListener('click', () => {
             if (hasEnteredProfile) return; hasEnteredProfile = true; overlay.style.pointerEvents = 'none'; overlay.style.opacity = 0;
-            setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
+            setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
         });
 
-        playBtn.addEventListener('click', (e) => { e.stopPropagation(); if (currentAudio.paused) safePlay(); else { currentAudio.pause(); setPlaying(false); } });
+        playBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!currentAudio || currentAudio.paused) safePlay(); else { currentAudio.pause(); setPlaying(false); } });
         nextBtn.addEventListener('click', (e) => { e.stopPropagation(); index = (index + 1) % songs.length; load(index); safePlay(); });
         prevBtn.addEventListener('click', (e) => { e.stopPropagation(); index = (index - 1 + songs.length) % songs.length; load(index); safePlay(); });
-        loopBtn.addEventListener('click', (e) => { e.stopPropagation(); isLooping = !isLooping; audioPool.forEach(a => a.loop = false); currentAudio.loop = isLooping; loopBtn.classList.toggle('active-loop'); });
+        loopBtn.addEventListener('click', (e) => { e.stopPropagation(); isLooping = !isLooping; audioPool.filter(Boolean).forEach(a => a.loop = isLooping); if (currentAudio) currentAudio.loop = isLooping; loopBtn.classList.toggle('active-loop'); });
         diskImg.addEventListener('click', (e) => { e.stopPropagation(); togglePlaylist(); });
         playlistClose.addEventListener('click', (e) => { e.stopPropagation(); togglePlaylist(false); });
         playlistList.addEventListener('click', (e) => { e.stopPropagation(); const item = e.target.closest('.playlist-item'); if (!item) return; index = Number(item.dataset.index); load(index); safePlay(); togglePlaylist(false); });
         document.addEventListener('click', (e) => { if (!playlistPopover || !playlistPopover.classList.contains('open')) return; if (e.target === playlistPopover || !e.target.closest('.playlist-box')) { togglePlaylist(false); } });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') togglePlaylist(false); });
-        audioPool.forEach((a) => { a.addEventListener('ended', () => { if (!isLooping) { index = (index + 1) % songs.length; load(index); safePlay(); } }); });
 
         function fmtTime(s) { if (isNaN(s)) return '0:00'; return Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0'); }
 
@@ -2183,7 +2287,7 @@
         requestAnimationFrame(updateProgress);
 
         const progBar = document.getElementById('prog-bar');
-        progBar.addEventListener('click', (e) => { e.stopPropagation(); const rect = progBar.getBoundingClientRect(); if (currentAudio.duration) currentAudio.currentTime = ((e.clientX - rect.left) / rect.width) * currentAudio.duration; });
+        progBar.addEventListener('click', (e) => { e.stopPropagation(); const rect = progBar.getBoundingClientRect(); if (currentAudio && currentAudio.duration) currentAudio.currentTime = ((e.clientX - rect.left) / rect.width) * currentAudio.duration; });
 
         // ============================================================
         // TOUCH INTERACTIONS FOR MOBILE
