@@ -34,6 +34,14 @@ window.PROFILE_DATA = {
         label: "Lượt xem duy nhất"
     },
 
+    discord: {
+        enabled: true,
+        profileEndpoint: "/api/discord/profile",
+        loginEndpoint: "/api/discord/login",
+        refreshMs: 60000,
+        showConnectButton: true
+    },
+
     secretLetter: {
         title: "ACCESS GRANTED",
         subtitle: "",

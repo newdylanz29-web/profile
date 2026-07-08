@@ -51,6 +51,69 @@ Thêm các biến sau:
   - không bắt buộc
   - dùng để băm IP cho phần đếm view
 
+## Discord sync
+
+Frontend now displays Discord data from:
+
+- `/api/discord/profile`
+
+Owner connect flow:
+
+- `/api/discord/login`
+- `/api/discord/callback`
+
+Create a Discord application at:
+
+- `https://discord.com/developers/applications`
+
+In Discord OAuth2, add this Redirect URI:
+
+```txt
+https://YOUR_DOMAIN/api/discord/callback
+```
+
+On Cloudflare Worker `profile`, add these Variables and Secrets:
+
+- `DISCORD_CLIENT_ID`
+  - Discord application Client ID.
+- `DISCORD_CLIENT_SECRET`
+  - Discord application Client Secret.
+  - Store as Secret.
+- `DISCORD_REDIRECT_URI`
+  - Example: `https://YOUR_DOMAIN/api/discord/callback`
+  - Must exactly match the Redirect URI in Discord.
+- `DISCORD_TARGET_USER_ID`
+  - Your Discord user ID.
+  - This prevents visitors from connecting their own Discord account to your profile.
+- `DISCORD_USE_LANYARD`
+  - Optional.
+  - Set `true` if you want the site to try loading live status/RPC from Lanyard.
+  - Set `false` if you only want OAuth profile data.
+- `DISCORD_LANYARD_USER_ID`
+  - Optional.
+  - Usually same as `DISCORD_TARGET_USER_ID`.
+
+Storage:
+
+- The Discord profile cache can reuse the existing KV binding `PROFILE_VIEWS`.
+- If you want a separate KV namespace, create one and bind it as `DISCORD_PROFILE`.
+
+First connect:
+
+1. Deploy the Worker.
+2. Open `https://YOUR_DOMAIN/api/discord/login`.
+3. Approve Discord OAuth with your Discord account.
+4. Open the profile page again.
+
+What can show:
+
+- Discord display name.
+- Discord avatar.
+- Avatar decoration if Discord returns it.
+- Public Discord badges from `public_flags`.
+- Primary guild/server tag if Discord returns it.
+- Live status/RPC only when Lanyard is enabled and your Discord account is available there.
+
 ## 3. Deploy
 
 Project hiện hỗ trợ 2 cách deploy.

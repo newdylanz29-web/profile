@@ -236,6 +236,128 @@
         .socials.example-2 .icon-content a[data-social="github"] .filled, .socials.example-2 .icon-content a[data-social="github"] ~ .tooltip { background: #24292f; }
         .socials.example-2 .icon-content a[data-social="gmail"]:hover i { color: #fff; text-shadow: -1px -1px 0 #4285F4, 1px -1px 0 #34A853, -1px 1px 0 #FBBC05, 1px 1px 0 #EA4335, 0 0 12px rgba(255,255,255,0.65); }
 
+        .discord-strip {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            margin: -6px 0 20px;
+            padding: 12px 0;
+            text-align: left;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+        }
+        .discord-strip.loading,
+        .discord-strip.ready,
+        .discord-strip.needs-connect,
+        .discord-strip.error { display: flex; }
+        .discord-avatar-frame {
+            position: relative;
+            flex: 0 0 auto;
+            width: 50px;
+            height: 50px;
+        }
+        .discord-avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255,255,255,0.28);
+            background: rgba(255,255,255,0.1);
+        }
+        .discord-decoration {
+            position: absolute;
+            inset: -11px;
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+        .discord-status-dot {
+            position: absolute;
+            right: 1px;
+            bottom: 1px;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            border: 2px solid rgba(12,12,14,0.95);
+            background: #747f8d;
+        }
+        .discord-status-dot.online { background: #23a55a; }
+        .discord-status-dot.idle { background: #f0b232; }
+        .discord-status-dot.dnd { background: #f23f43; }
+        .discord-status-dot.offline { background: #747f8d; }
+        .discord-body { min-width: 0; flex: 1; }
+        .discord-topline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .discord-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 900;
+        }
+        .discord-guild-tag {
+            flex: 0 0 auto;
+            display: none;
+            align-items: center;
+            padding: 3px 7px;
+            border-radius: 999px;
+            color: #fff;
+            background: rgba(88,101,242,0.82);
+            font-size: 0.68rem;
+            font-weight: 900;
+        }
+        .discord-guild-tag.show { display: inline-flex; }
+        .discord-username,
+        .discord-status-text,
+        .discord-activity {
+            margin-top: 3px;
+            color: rgba(255,255,255,0.62);
+            font-size: 0.72rem;
+            line-height: 1.35;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .discord-activity { color: rgba(255,255,255,0.78); }
+        .discord-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 7px;
+        }
+        .discord-badge {
+            padding: 3px 6px;
+            border-radius: 999px;
+            color: rgba(255,255,255,0.88);
+            background: rgba(255,255,255,0.11);
+            border: 1px solid rgba(255,255,255,0.12);
+            font-size: 0.64rem;
+            font-weight: 800;
+        }
+        .discord-connect {
+            display: none;
+            flex: 0 0 auto;
+            border: 0;
+            border-radius: 999px;
+            padding: 8px 11px;
+            color: #fff;
+            background: #5865F2;
+            font-size: 0.74rem;
+            font-weight: 900;
+            text-decoration: none;
+            cursor: pointer !important;
+        }
+        .discord-strip.needs-connect .discord-connect,
+        .discord-strip.error .discord-connect { display: inline-flex; }
+
         /* =========================================================
            BUTTON RESTRICTED AREA
         ========================================================= */
@@ -607,6 +729,11 @@
             .enter-btn-new .hover:hover ~ .enter-uiverse-button::after { font-size: 20px; letter-spacing: 2px; }
             .enter-btn-new .hover:hover ~ .enter-uiverse-button::after, body.btn-touched .enter-uiverse-button::after { min-width: 190px; white-space: nowrap; top: -72%; }
             #profile-card { width: 95%; padding: 30px 20px; margin-top: 10px; max-height: 88vh; overflow-y: auto; }
+            .discord-strip { align-items: flex-start; gap: 10px; }
+            .discord-avatar-frame { width: 46px; height: 46px; }
+            .discord-decoration { width: 66px; height: 66px; }
+            .discord-topline { flex-wrap: wrap; }
+            .discord-connect { padding: 7px 9px; font-size: 0.7rem; }
             .playlist-popover { position: fixed; left: 50%; right: auto; top: auto; bottom: 16px; width: calc(100vw - 28px); max-width: 420px; transform: translate(-50%, 24px) scale(0.96); transform-origin: bottom center; z-index: 20010; }
             .playlist-popover.open { transform: translate(-50%, 0) scale(1); }
             .playlist-popover::before { display: none; }
@@ -860,6 +987,25 @@
             </li>
         </ul>
 
+        <div class="discord-strip loading" id="discord-strip" aria-live="polite">
+            <div class="discord-avatar-frame">
+                <img class="discord-avatar" id="discord-avatar" alt="Discord avatar">
+                <img class="discord-decoration" id="discord-decoration" alt="" hidden>
+                <span class="discord-status-dot offline" id="discord-status-dot"></span>
+            </div>
+            <div class="discord-body">
+                <div class="discord-topline">
+                    <span class="discord-name" id="discord-name">Discord</span>
+                    <span class="discord-guild-tag" id="discord-guild-tag"></span>
+                </div>
+                <div class="discord-username" id="discord-username">Loading Discord...</div>
+                <div class="discord-status-text" id="discord-status-text">Status: waiting</div>
+                <div class="discord-activity" id="discord-activity">RPC: waiting</div>
+                <div class="discord-badges" id="discord-badges"></div>
+            </div>
+            <a class="discord-connect hover-target" id="discord-connect" href="/api/discord/login">Connect</a>
+        </div>
+
         <button id="secret-btn-trigger" class="hover-target" onclick="openSecret()">
             <div class="secret-logo">
                 <i class="fa-solid fa-key"></i>
@@ -912,7 +1058,7 @@
         <span id="view-count">--</span>
     </div>
 
-    <script src="profile-data.js?v=20260708-lag-optimizations"></script>
+    <script src="profile-data.js?v=20260708-discord"></script>
     <script>
         document.onkeydown = function(e) {
             if(e.keyCode == 123) { return false; } 
@@ -1054,6 +1200,169 @@
             });
         }
 
+        const discordStatusLabels = {
+            online: 'Online',
+            idle: 'Idle',
+            dnd: 'Do not disturb',
+            offline: 'Offline'
+        };
+
+        let discordRefreshTimer = null;
+
+        function setDiscordState(state) {
+            const strip = document.getElementById('discord-strip');
+            if (!strip) return;
+            strip.classList.remove('loading', 'ready', 'needs-connect', 'error');
+            strip.classList.add(state);
+        }
+
+        function setDiscordStatusDot(status) {
+            const dot = document.getElementById('discord-status-dot');
+            const safeStatus = ['online', 'idle', 'dnd', 'offline'].includes(status) ? status : 'offline';
+            if (!dot) return;
+            dot.classList.remove('online', 'idle', 'dnd', 'offline');
+            dot.classList.add(safeStatus);
+        }
+
+        function describeDiscordActivity(presence) {
+            const spotify = presence?.spotify;
+            if (spotify?.song) {
+                const artist = spotify.artist ? ` - ${spotify.artist}` : '';
+                return `Spotify: ${spotify.song}${artist}`;
+            }
+
+            const activities = Array.isArray(presence?.activities) ? presence.activities : [];
+            const activity = activities.find(item => item.type === 0 || item.type === 2 || item.type === 3) || activities[0];
+            if (!activity) return 'RPC: not active';
+
+            const details = [activity.details, activity.state].filter(Boolean).join(' - ');
+            return details ? `RPC: ${activity.name} - ${details}` : `RPC: ${activity.name || 'active'}`;
+        }
+
+        function renderDiscordBadges(badges) {
+            const container = document.getElementById('discord-badges');
+            if (!container) return;
+            container.replaceChildren();
+
+            const list = Array.isArray(badges) && badges.length ? badges : ['No public badges'];
+            list.forEach(label => {
+                const badge = document.createElement('span');
+                badge.className = 'discord-badge';
+                badge.textContent = label;
+                container.appendChild(badge);
+            });
+        }
+
+        function renderDiscordProfile(payload) {
+            const user = payload?.user || {};
+            const presence = payload?.presence || null;
+            const avatar = document.getElementById('discord-avatar');
+            const decoration = document.getElementById('discord-decoration');
+            const connect = document.getElementById('discord-connect');
+            const displayName = user.displayName || user.globalName || user.username || 'Discord';
+            const username = user.username ? `@${user.username}` : '@discord';
+            const status = presence?.status || 'offline';
+            const guildTag = user.primaryGuild?.tag || '';
+
+            if (avatar && user.avatarUrl) avatar.src = user.avatarUrl;
+            if (avatar) avatar.alt = `${displayName} Discord avatar`;
+
+            if (decoration) {
+                if (user.decorationUrl) {
+                    decoration.src = user.decorationUrl;
+                    decoration.hidden = false;
+                } else {
+                    decoration.hidden = true;
+                    decoration.removeAttribute('src');
+                }
+            }
+
+            setText('#discord-name', displayName);
+            setText('#discord-username', username);
+            setText('#discord-status-text', `Status: ${discordStatusLabels[status] || 'Offline'}`);
+            setText('#discord-activity', describeDiscordActivity(presence));
+            setDiscordStatusDot(status);
+            renderDiscordBadges(user.badges);
+
+            const tag = document.getElementById('discord-guild-tag');
+            if (tag) {
+                tag.textContent = guildTag ? guildTag : '';
+                tag.classList.toggle('show', Boolean(guildTag));
+            }
+
+            if (connect) connect.hidden = true;
+            setDiscordState('ready');
+        }
+
+        function renderDiscordConnect(message, state = 'needs-connect') {
+            const config = readObject('discord', {});
+            const connect = document.getElementById('discord-connect');
+            setText('#discord-name', 'Discord');
+            setText('#discord-username', message || 'Connect Discord to sync profile');
+            setText('#discord-status-text', 'Status: waiting');
+            setText('#discord-activity', 'RPC: waiting');
+            setDiscordStatusDot('offline');
+            renderDiscordBadges([]);
+
+            const tag = document.getElementById('discord-guild-tag');
+            if (tag) tag.classList.remove('show');
+
+            if (connect) {
+                connect.href = config.loginEndpoint || '/api/discord/login';
+                connect.hidden = config.showConnectButton === false;
+            }
+            setDiscordState(state);
+        }
+
+        async function loadDiscordProfile(showLoading = false) {
+            const config = readObject('discord', {
+                enabled: true,
+                profileEndpoint: '/api/discord/profile',
+                loginEndpoint: '/api/discord/login',
+                refreshMs: 60000,
+                showConnectButton: true
+            });
+            const strip = document.getElementById('discord-strip');
+            if (!strip) return;
+
+            if (config.enabled === false) {
+                strip.style.display = 'none';
+                return;
+            }
+
+            if (showLoading) setDiscordState('loading');
+
+            try {
+                const response = await fetch(config.profileEndpoint || '/api/discord/profile', {
+                    cache: 'no-store',
+                    headers: { Accept: 'application/json' }
+                });
+                const payload = await response.json().catch(() => ({}));
+
+                if (!response.ok || payload.connected === false) {
+                    renderDiscordConnect('Discord is not connected yet.', response.status >= 500 ? 'error' : 'needs-connect');
+                    return;
+                }
+
+                renderDiscordProfile(payload);
+            } catch {
+                renderDiscordConnect('Discord data is temporarily offline.', 'error');
+            }
+        }
+
+        function initDiscordProfile() {
+            const config = readObject('discord', {
+                enabled: true,
+                refreshMs: 60000
+            });
+            if (config.enabled === false) return;
+
+            loadDiscordProfile(true);
+            const refreshMs = Math.max(Number(config.refreshMs || 60000), 30000);
+            if (discordRefreshTimer) clearInterval(discordRefreshTimer);
+            discordRefreshTimer = setInterval(() => loadDiscordProfile(false), refreshMs);
+        }
+
         let activateAnimatedBackground = () => {};
 
         function setupBackgroundMedia({ background, backgroundOptimized, backgroundPoster, backgroundVideo }) {
@@ -1175,6 +1484,7 @@
         }
 
         initViewCounter();
+        initDiscordProfile();
 
         const EFFECT_STORAGE_KEY = 'holyfox-effect-settings-v1';
         const defaultEffectSettings = {
