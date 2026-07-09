@@ -156,7 +156,7 @@ window.PROFILE_DATA = {
         stopDistance: 48,
         frameMs: 100,
         bubbleTime: 2600,
-        phrases: ["Click vô tui làm gì", "Meow~", "Tui là Dylanz", "người sẽ giúp bạn khám phá profile này", "Meow", "Mlem mlem~"]
+        phrases: ["Click vô tui làm gì", "Meow~", "Không được chọc tui", "Meow~", "Bạn có bị điếc không?", "😡😡🤬💢","Tui cắn đấy nghen 😡💢","Bạn thật là khó bảo"]
     },
 
     effects: {

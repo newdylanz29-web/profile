@@ -2,6 +2,7 @@
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/sync-public.mjs",
+    "check": "node --check app.js && node --check worker.js && node --check functions/_lib/discord.js && node --check functions/api/secret-link.js && node --check functions/api/secret-unlock.js && node -e \"const fs=require('fs'); new Function(fs.readFileSync('profile-data.js','utf8'));\"",
     "sync:public": "node scripts/sync-public.mjs",
     "deploy": "wrangler deploy",
     "deploy:pages": "wrangler pages deploy . --project-name=profile"

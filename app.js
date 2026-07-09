@@ -1,0 +1,2166 @@
+document.onkeydown = function(e) {
+    if(e.keyCode == 123) { return false; } 
+    if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) { return false; } 
+    if(e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)) { return false; } 
+    if(e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) { return false; } 
+    if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) { return false; } 
+}
+
+const PROFILE_DATA = window.PROFILE_DATA || {};
+
+function readData(path, fallback) {
+    const value = path.split('.').reduce((current, key) => {
+        if (current && Object.prototype.hasOwnProperty.call(current, key)) return current[key];
+        return undefined;
+    }, PROFILE_DATA);
+    return value === undefined || value === null ? fallback : value;
+}
+
+function readArray(path, fallback) {
+    const value = readData(path, fallback);
+    return Array.isArray(value) ? value : fallback;
+}
+
+function readObject(path, fallback) {
+    const value = readData(path, fallback);
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : fallback;
+}
+
+function setText(selector, text) {
+    const element = document.querySelector(selector);
+    if (element) element.textContent = text;
+}
+
+function setImage(selector, src) {
+    const element = document.querySelector(selector);
+    if (element && src) element.src = src;
+}
+
+function setLines(selector, lines) {
+    const element = document.querySelector(selector);
+    if (!element || !Array.isArray(lines)) return;
+    element.replaceChildren();
+    lines.forEach((line, index) => {
+        if (index > 0) element.appendChild(document.createElement('br'));
+        element.appendChild(document.createTextNode(line));
+    });
+}
+
+function renderIntroBrand() {
+    const intro = readObject('intro', {});
+    const brand = String(intro.brand || 'DYLANZ');
+    const introBrand = document.querySelector('.intro-brand');
+    const introMain = document.querySelector('.intro-main');
+
+    if (introBrand && intro.ariaLabel) introBrand.setAttribute('aria-label', intro.ariaLabel);
+    setText('.intro-small.top', intro.topLabel || 'Profile');
+    setText('.intro-small.bottom', intro.bottomLabel || 'Personal Space');
+    setText('.sub-text', intro.footer || 'DEV BY Dylanz');
+
+    if (!introMain) return;
+    introMain.setAttribute('aria-label', brand);
+    introMain.replaceChildren();
+    Array.from(brand).forEach(char => {
+        const span = document.createElement('span');
+        span.className = 'glow-letter';
+        span.dataset.char = char;
+        span.textContent = char;
+        introMain.appendChild(span);
+    });
+}
+
+function renderLocation() {
+    const location = document.querySelector('.location');
+    if (!location) return;
+    location.replaceChildren();
+    const icon = document.createElement('i');
+    icon.className = 'fa-solid fa-location-dot';
+    location.appendChild(icon);
+    location.appendChild(document.createTextNode(' ' + readData('profile.location', 'Phú Thọ (Vĩnh Phúc cũ)')));
+}
+
+function renderZoomBio() {
+    const bio = readObject('zoomBio', {});
+    const list = document.querySelector('.zoom-bio-list');
+    setText('.zoom-bio-title', bio.title || 'Lưu Duy Lâm');
+    setText('.zoom-bio-subtitle', bio.subtitle || '@Dylanz | Developer & Creator');
+    if (!list) return;
+    list.replaceChildren();
+    readArray('zoomBio.items', [
+        { icon: "fa-solid fa-code", text: "Python, Node.js, C++, HTML/CSS" },
+        { icon: "fa-solid fa-gamepad", text: "TFT, Wild Rift, Minecraft, league of legends" },
+        { icon: "fa-solid fa-heart-pulse", text: "Calisthenics & Fitness" },
+        { icon: "fa-solid fa-pen-nib", text: "Tản văn & Thơ" }
+    ]).forEach(item => {
+        const li = document.createElement('li');
+        const icon = document.createElement('i');
+        icon.className = item.icon || 'fa-solid fa-circle';
+        li.appendChild(icon);
+        li.appendChild(document.createTextNode(item.text || ''));
+        list.appendChild(li);
+    });
+}
+
+function renderSocials() {
+    const socials = document.querySelector('.socials.example-2');
+    if (!socials) return;
+    socials.replaceChildren();
+    readArray('socials', [
+        { label: "Discord", type: "discord", url: "https://discord.gg/8XZ9zpR3V7", icon: "fab fa-discord" },
+        { label: "Facebook", type: "facebook", url: "https://www.facebook.com/F.Duylam", icon: "fab fa-facebook-f" },
+        { label: "TikTok", type: "tiktok", url: "https://www.tiktok.com/@ldlam_", icon: "fab fa-tiktok" },
+        { label: "Gmail", type: "gmail", url: "https://mail.google.com/mail/?view=cm&fs=1&to=luuduylam29@gmail.com", icon: "fa-solid fa-envelope" },
+        { label: "GitHub", type: "github", url: "https://github.com/Foxkun-dev", icon: "fab fa-github" }
+    ]).forEach(social => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        const fill = document.createElement('div');
+        const icon = document.createElement('i');
+        const tooltip = document.createElement('div');
+
+        item.className = 'icon-content';
+        link.href = social.url || '#';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', social.label || social.type || 'Social link');
+        link.dataset.social = social.type || String(social.label || '').toLowerCase();
+        link.className = 'hover-target';
+        fill.className = 'filled';
+        icon.className = social.icon || 'fa-solid fa-link';
+        tooltip.className = 'tooltip';
+        tooltip.textContent = social.label || social.type || 'Link';
+
+        link.appendChild(fill);
+        link.appendChild(icon);
+        item.appendChild(link);
+        item.appendChild(tooltip);
+        socials.appendChild(item);
+    });
+
+    if (socials.parentElement !== document.body) {
+        document.body.appendChild(socials);
+    }
+}
+
+function relocateFloatingUi() {
+    const secretButton = document.getElementById('secret-btn-trigger');
+    const albumButton = document.getElementById('album-btn-trigger');
+    const settingsButton = document.getElementById('dynamic-edit-toggle');
+    const socials = document.querySelector('.socials.example-2');
+    let dock = document.getElementById('corner-action-dock');
+    if (!dock) {
+        dock = document.createElement('div');
+        dock.id = 'corner-action-dock';
+        document.body.appendChild(dock);
+    }
+    [settingsButton, secretButton, albumButton].forEach(button => {
+        if (button && button.parentElement !== dock) dock.appendChild(button);
+    });
+    if (socials && socials.parentElement !== document.body) {
+        document.body.appendChild(socials);
+    }
+}
+
+const discordStatusLabels = {
+    online: 'Online',
+    idle: 'Idle',
+    dnd: 'Do not disturb',
+    offline: 'Offline'
+};
+
+let discordRefreshTimer = null;
+let discordActivityTimer = null;
+let currentDiscordActivityStart = 0;
+
+function setDiscordState(state) {
+    const strip = document.getElementById('discord-strip');
+    if (!strip) return;
+    strip.classList.remove('loading', 'ready', 'needs-connect', 'error');
+    strip.classList.add(state);
+}
+
+function setDiscordStatusDot(status) {
+    const dot = document.getElementById('discord-status-dot');
+    const safeStatus = ['online', 'idle', 'dnd', 'offline'].includes(status) ? status : 'offline';
+    if (!dot) return;
+    dot.classList.remove('online', 'idle', 'dnd', 'offline', 'mobile');
+    dot.classList.add(safeStatus);
+}
+
+function getActivityStartMs(activity) {
+    const value = activity?.timestamps?.start || activity?.timestamps?.startTime || activity?.start || activity?.created_at;
+    const numeric = Number(value || 0);
+    if (!Number.isFinite(numeric) || numeric <= 0) return 0;
+    return numeric < 1000000000000 ? numeric * 1000 : numeric;
+}
+
+function formatElapsed(ms) {
+    if (!ms) return '';
+    const total = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function resolveDiscordActivityAsset(activity, value) {
+    const asset = String(value || '');
+    if (!asset) return '';
+    if (/^https?:\/\//i.test(asset)) return asset;
+    if (asset.startsWith('mp:')) return `https://media.discordapp.net/${asset.slice(3)}`;
+    if (asset.startsWith('spotify:')) return `https://i.scdn.co/image/${asset.split(':').pop()}`;
+    if (asset.startsWith('external/')) return `https://media.discordapp.net/${asset}`;
+    const appId = activity?.application_id || activity?.applicationId;
+    return appId ? `https://cdn.discordapp.com/app-assets/${appId}/${asset}.png` : '';
+}
+
+function pickDiscordActivity(presence) {
+    const activities = Array.isArray(presence?.activities) ? presence.activities : [];
+    const spotify = presence?.spotify;
+    if (spotify?.song) {
+        return {
+            source: 'spotify',
+            label: 'Listening to Spotify',
+            name: spotify.song,
+            details: spotify.artist || '',
+            state: spotify.album || '',
+            start: getActivityStartMs({ timestamps: spotify.timestamps }),
+            largeImage: spotify.album_art_url || '',
+            largeText: spotify.album || 'Spotify',
+            smallImage: '',
+            smallText: ''
+        };
+    }
+
+    const priority = [0, 2, 3, 5, 1, 4];
+    const usable = activities.filter(item => item && item.name && item.name !== 'Custom Status');
+    const rank = (type) => {
+        const index = priority.indexOf(type);
+        return index === -1 ? 99 : index;
+    };
+    const activity = usable.sort((a, b) => rank(a.type) - rank(b.type))[0];
+    if (!activity) return null;
+
+    const labels = {
+        0: 'Playing',
+        1: 'Streaming',
+        2: 'Listening to',
+        3: 'Watching',
+        4: 'Custom Status',
+        5: 'Competing in'
+    };
+    return {
+        source: 'activity',
+        label: labels[activity.type] || 'Active in',
+        name: activity.name || 'Activity',
+        details: activity.details || '',
+        state: activity.state || '',
+        start: getActivityStartMs(activity),
+        largeImage: resolveDiscordActivityAsset(activity, activity.assets?.large_image),
+        largeText: activity.assets?.large_text || '',
+        smallImage: resolveDiscordActivityAsset(activity, activity.assets?.small_image),
+        smallText: activity.assets?.small_text || ''
+    };
+}
+
+function updateDiscordActivityClock() {
+    const time = document.getElementById('discord-activity-time');
+    if (!time) return;
+    const elapsed = formatElapsed(currentDiscordActivityStart);
+    time.textContent = elapsed ? `Elapsed ${elapsed}` : '';
+    time.hidden = !elapsed;
+}
+
+function renderDiscordActivity(presence) {
+    const container = document.getElementById('discord-activity');
+    if (!container) return;
+    container.replaceChildren();
+    const activity = pickDiscordActivity(presence);
+    currentDiscordActivityStart = Number(activity?.start || 0);
+    clearInterval(discordActivityTimer);
+
+    if (!activity) {
+        const line = document.createElement('div');
+        line.className = 'discord-activity-line';
+        line.textContent = 'No activity';
+        container.appendChild(line);
+        return;
+    }
+
+    const card = document.createElement('div');
+    const copy = document.createElement('div');
+    card.className = activity.largeImage || activity.smallImage ? 'discord-activity-card' : 'discord-activity-card no-art';
+    copy.className = 'discord-activity-copy';
+
+    if (activity.largeImage || activity.smallImage) {
+        const mainImage = activity.largeImage || activity.smallImage;
+        const overlayImage = activity.largeImage ? activity.smallImage : '';
+        const art = document.createElement('div');
+        art.className = 'discord-activity-art';
+        if (mainImage) {
+            const large = document.createElement('img');
+            large.className = 'discord-activity-large';
+            large.src = mainImage;
+            large.alt = activity.largeText || `${activity.name} activity image`;
+            large.title = activity.largeText || activity.name;
+            art.appendChild(large);
+        }
+        if (overlayImage) {
+            const small = document.createElement('img');
+            small.className = 'discord-activity-small';
+            small.src = overlayImage;
+            small.alt = activity.smallText || `${activity.name} small activity image`;
+            small.title = activity.smallText || '';
+            art.appendChild(small);
+        }
+        card.appendChild(art);
+    }
+
+    const name = document.createElement('div');
+    name.className = 'discord-activity-name';
+    name.textContent = `${activity.label} ${activity.name}`;
+    copy.appendChild(name);
+
+    [activity.details, activity.state].filter(Boolean).forEach(text => {
+        const line = document.createElement('div');
+        line.className = 'discord-activity-line';
+        line.textContent = text;
+        copy.appendChild(line);
+    });
+
+    const time = document.createElement('div');
+    time.className = 'discord-activity-time';
+    time.id = 'discord-activity-time';
+    copy.appendChild(time);
+    card.appendChild(copy);
+    container.appendChild(card);
+    updateDiscordActivityClock();
+    if (currentDiscordActivityStart) discordActivityTimer = setInterval(updateDiscordActivityClock, 1000);
+}
+
+function renderDiscordBadges(badges) {
+    const container = document.getElementById('discord-badges');
+    if (!container) return;
+    container.replaceChildren();
+
+    const allBadges = [
+        ...readArray('discord.extraBadges', []),
+        ...(Array.isArray(badges) ? badges : [])
+    ];
+    const uniqueBadges = [];
+    const seen = new Set();
+
+    allBadges.forEach(item => {
+        const badge = typeof item === 'string'
+            ? { id: item.toLowerCase().replace(/\s+/g, '_'), label: item, icon: 'fa-solid fa-certificate', color: '#9aa6ff' }
+            : item;
+        const id = badge?.id || badge?.label;
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        uniqueBadges.push(badge);
+    });
+
+    uniqueBadges.forEach(item => {
+        const badge = document.createElement('span');
+        const image = document.createElement('img');
+        const icon = document.createElement('i');
+        const label = document.createElement('span');
+        badge.className = 'discord-badge';
+        badge.title = item.label || item.id || 'Discord badge';
+        if (item.imageUrl) {
+            image.src = item.imageUrl;
+            image.alt = item.label || item.id || 'Discord badge';
+            badge.appendChild(image);
+        } else {
+            icon.className = item.icon || 'fa-solid fa-certificate';
+            badge.appendChild(icon);
+        }
+        label.textContent = item.label || item.id || 'Badge';
+        badge.appendChild(label);
+        container.appendChild(badge);
+    });
+}
+
+function renderDiscordProfile(payload) {
+    const user = payload?.user || {};
+    const presence = payload?.presence || null;
+    const avatar = document.getElementById('discord-avatar');
+    const decoration = document.getElementById('discord-decoration');
+    const connect = document.getElementById('discord-connect');
+    const displayName = user.displayName || user.globalName || user.username || 'Discord';
+    const username = user.username ? `@${user.username}` : '@discord';
+    const status = presence?.status || 'offline';
+    const guildTag = user.primaryGuild?.tag || '';
+    const guildBadgeUrl = user.primaryGuild?.badgeUrl || '';
+
+    if (avatar && user.avatarUrl) avatar.src = user.avatarUrl;
+    if (avatar) avatar.alt = `${displayName} Discord avatar`;
+
+    if (decoration) {
+        if (user.decorationUrl) {
+            decoration.src = user.decorationUrl;
+            decoration.hidden = false;
+        } else {
+            decoration.hidden = true;
+            decoration.removeAttribute('src');
+        }
+    }
+
+    setText('#discord-name', displayName);
+    setText('#discord-username', username);
+    renderDiscordActivity(presence);
+    setDiscordStatusDot(status);
+    if (presence?.activeOnMobile && status !== 'offline') {
+        const dot = document.getElementById('discord-status-dot');
+        dot?.classList.add('mobile');
+    }
+    renderDiscordBadges(user.badges);
+
+    const tag = document.getElementById('discord-guild-tag');
+    if (tag) {
+        tag.replaceChildren();
+        if (guildTag) {
+            if (guildBadgeUrl) {
+                const badge = document.createElement('img');
+                badge.src = guildBadgeUrl;
+                badge.alt = `${guildTag} tag badge`;
+                tag.appendChild(badge);
+            }
+            tag.appendChild(document.createTextNode(guildTag));
+        }
+        tag.classList.toggle('show', Boolean(guildTag));
+    }
+
+    if (connect) connect.hidden = true;
+    setDiscordState('ready');
+}
+
+function renderDiscordConnect(message, state = 'needs-connect') {
+    const config = readObject('discord', {});
+    const connect = document.getElementById('discord-connect');
+    const avatar = document.getElementById('discord-avatar');
+    const decoration = document.getElementById('discord-decoration');
+    setText('#discord-name', 'Discord');
+    setText('#discord-username', message || 'Connect Discord to sync profile');
+    renderDiscordActivity(null);
+    clearInterval(discordActivityTimer);
+    setDiscordStatusDot('offline');
+    renderDiscordBadges([]);
+
+    const tag = document.getElementById('discord-guild-tag');
+    if (tag) {
+        tag.replaceChildren();
+        tag.classList.remove('show');
+    }
+    if (avatar) avatar.removeAttribute('src');
+    if (decoration) {
+        decoration.hidden = true;
+        decoration.removeAttribute('src');
+    }
+
+    if (connect) {
+        connect.href = config.loginEndpoint || '/api/discord/login';
+        connect.hidden = config.showConnectButton === false;
+    }
+    setDiscordState(state);
+}
+
+async function loadDiscordProfile(showLoading = false) {
+    const config = readObject('discord', {
+        enabled: true,
+        profileEndpoint: '/api/discord/profile',
+        loginEndpoint: '/api/discord/login',
+        refreshMs: 60000,
+        showConnectButton: true
+    });
+    const strip = document.getElementById('discord-strip');
+    if (!strip) return;
+
+    if (config.enabled === false) {
+        strip.style.display = 'none';
+        return;
+    }
+
+    if (showLoading) setDiscordState('loading');
+
+    try {
+        const response = await fetch(config.profileEndpoint || '/api/discord/profile', {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+        });
+        const payload = await response.json().catch(() => ({}));
+
+        if (!response.ok || payload.connected === false) {
+            renderDiscordConnect('Discord is not connected yet.', response.status >= 500 ? 'error' : 'needs-connect');
+            return;
+        }
+
+        renderDiscordProfile(payload);
+    } catch {
+        renderDiscordConnect('Discord data is temporarily offline.', 'error');
+    }
+}
+
+function initDiscordProfile() {
+    const config = readObject('discord', {
+        enabled: true,
+        refreshMs: 60000
+    });
+    if (config.enabled === false) return;
+
+    loadDiscordProfile(true);
+    const refreshMs = Math.max(Number(config.refreshMs || 60000), 30000);
+    if (discordRefreshTimer) clearInterval(discordRefreshTimer);
+    discordRefreshTimer = setInterval(() => loadDiscordProfile(false), refreshMs);
+}
+
+let activateAnimatedBackground = () => {};
+let currentBackgroundMediaConfig = null;
+
+function isLightBackgroundMode() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('holyfox-effect-settings-v1') || '{}');
+        return saved?.lightBackground === true;
+    } catch {
+        return false;
+    }
+}
+
+function setupBackgroundMedia({ background, backgroundOptimized, backgroundPoster, backgroundVideo }) {
+    const bgLayer = document.getElementById('bg-layer');
+    const bgVideo = document.getElementById('bg-video');
+    if (!bgLayer) return;
+    currentBackgroundMediaConfig = { background, backgroundOptimized, backgroundPoster, backgroundVideo };
+
+    const poster = backgroundPoster || background || 'background.gif';
+    const animated = background || backgroundOptimized || 'background.gif';
+    const saveData = navigator.connection && navigator.connection.saveData;
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mobileViewport = window.innerWidth < 768;
+    const lightBackground = isLightBackgroundMode();
+    let activated = false;
+
+    bgLayer.style.backgroundImage = `url('${poster}')`;
+    if (bgVideo) {
+        bgVideo.classList.remove('active');
+        bgVideo.removeAttribute('src');
+        bgVideo.load();
+    }
+
+    activateAnimatedBackground = () => {
+        if (activated || lightBackground || saveData || reducedMotion || mobileViewport) return;
+        activated = true;
+
+        if (backgroundVideo && bgVideo) {
+            bgVideo.poster = poster;
+            bgVideo.src = backgroundVideo;
+            bgVideo.load();
+            bgVideo.addEventListener('canplay', () => {
+                bgVideo.classList.add('active');
+                bgVideo.play().catch(() => {});
+            }, { once: true });
+            return;
+        }
+
+        if (!animated || animated === poster) return;
+        const image = new Image();
+        image.onload = () => {
+            bgLayer.style.backgroundImage = `url('${animated}'), url('${poster}')`;
+        };
+        image.onerror = () => {
+            if (!background || background === animated) return;
+            const fallback = new Image();
+            fallback.onload = () => {
+                bgLayer.style.backgroundImage = `url('${background}'), url('${poster}')`;
+            };
+            fallback.src = background;
+        };
+        image.src = animated;
+    };
+}
+
+function applyProfileData() {
+    const firstSong = readArray('songs', [{ img: 'musicpt/musicpt.png' }])[0];
+    const favicon = document.querySelector('link[rel="icon"]');
+    const background = readData('document.background', 'background.gif');
+    const backgroundOptimized = readData('document.backgroundOptimized', '');
+    const backgroundPoster = readData('document.backgroundPoster', 'background-poster.webp');
+    const backgroundVideo = readData('document.backgroundVideo', '');
+
+    document.title = readData('document.title', 'HolyFox | Profile');
+    if (favicon) favicon.href = readData('document.icon', 'avt.png');
+    setupBackgroundMedia({ background, backgroundOptimized, backgroundPoster, backgroundVideo });
+
+    renderIntroBrand();
+    renderZoomBio();
+    renderLocation();
+    renderSocials();
+    relocateFloatingUi();
+
+    setImage('.avatar', readData('profile.avatar', 'avt.png'));
+    setImage('#zoom-clone', readData('profile.avatar', 'avt.png'));
+    setImage('#disk-img', firstSong ? firstSong.img : 'musicpt/musicpt.png');
+    setText('.avatar-hover-bubble', readData('profile.avatarHint', 'Click thử xem! ✨'));
+    setLines('#intro-text', readArray('profile.introLines', [
+        "Yo, xin chào! Tôi là Dylanz tên đầy đủ là Lưu Duy Lâm, đây là profile tôi tự tạo. Tôi đã học các ngôn ngữ lập trình Python, Java, C++.... mới đây thêm HTML và bây giờ tôi đang cố học thêm... Tiếng Anh =)))",
+        "Dưới đây là các contact methods của tôi 😉:"
+    ]));
+    setText('.artist-name', readData('profile.artistLabel', 'Dev by me'));
+    setText('#secret-modal .secret-title', readData('secret.modalTitle', 'RESTRICTED AREA'));
+    setText('#secret-modal .secret-subtitle', readData('secret.modalSubtitle', 'Xem bạn có xứng đáng để xem phần chìm của tôi không nhé.'));
+    setText('#secret-btn-trigger .button-text span:first-child', readData('secret.buttonEyebrow', 'Restricted'));
+    setText('#secret-btn-trigger .button-text span:last-child', readData('secret.buttonLabel', 'Area'));
+}
+
+applyProfileData();
+
+async function initViewCounter() {
+    const config = readObject('viewCounter', {
+        enabled: true,
+        endpoint: '/api/view',
+        label: 'Lượt xem duy nhất'
+    });
+    const counter = document.getElementById('view-counter');
+    const countEl = document.getElementById('view-count');
+    if (!counter || !countEl || config.enabled === false) {
+        if (counter) counter.style.display = 'none';
+        return;
+    }
+
+    counter.title = config.label || 'Lượt xem duy nhất';
+    try {
+        const response = await fetch(config.endpoint, {
+            method: 'POST',
+            cache: 'no-store',
+            headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) throw new Error('View counter request failed');
+        const payload = await response.json();
+        const views = Number(payload.views);
+        if (!Number.isFinite(views)) throw new Error('Invalid view counter response');
+        countEl.textContent = views.toLocaleString('vi-VN');
+        counter.classList.remove('loading', 'offline');
+    } catch (error) {
+        countEl.textContent = '--';
+        counter.classList.remove('loading');
+        counter.classList.add('offline');
+    }
+}
+
+initViewCounter();
+
+async function initLikeCounter() {
+    const config = readObject('likeButton', {
+        enabled: true,
+        endpoint: '/api/like',
+        label: 'Like'
+    });
+    const button = document.getElementById('like-counter');
+    const countEl = document.getElementById('like-count');
+    if (!button || !countEl || config.enabled === false) {
+        if (button) button.style.display = 'none';
+        return;
+    }
+
+    button.title = config.label || 'Like';
+
+    const applyLikePayload = (payload) => {
+        const likes = Number(payload.likes);
+        countEl.textContent = Number.isFinite(likes) ? likes.toLocaleString('vi-VN') : '--';
+        button.classList.toggle('liked', Boolean(payload.liked));
+        button.classList.remove('loading', 'offline');
+    };
+
+    try {
+        const response = await fetch(config.endpoint || '/api/like', {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) throw new Error('Like state failed');
+        applyLikePayload(await response.json());
+    } catch {
+        countEl.textContent = '--';
+        button.classList.remove('loading');
+        button.classList.add('offline');
+    }
+
+    button.addEventListener('click', async () => {
+        if (button.classList.contains('liked')) return;
+        button.classList.add('loading');
+        try {
+            const response = await fetch(config.endpoint || '/api/like', {
+                method: 'POST',
+                cache: 'no-store',
+                headers: { Accept: 'application/json' }
+            });
+            if (!response.ok) throw new Error('Like failed');
+            applyLikePayload(await response.json());
+        } catch {
+            button.classList.remove('loading');
+            button.classList.add('offline');
+        }
+    });
+}
+
+initLikeCounter();
+initDiscordProfile();
+
+const EFFECT_STORAGE_KEY = 'holyfox-effect-settings-v1';
+const defaultEffectSettings = {
+    rain: true,
+    aurora: true,
+    lightning: true,
+    particles: true,
+    oneko: true,
+    lightBackground: false,
+    typing: true,
+    musicAnimations: true,
+    introAnimations: true,
+    letterAnimations: true
+};
+const effectBodyClasses = {
+    rain: 'fx-rain-off',
+    aurora: 'fx-aurora-off',
+    lightning: 'fx-lightning-off',
+    particles: 'fx-particles-off',
+    oneko: 'fx-oneko-off',
+    typing: 'fx-typing-off',
+    musicAnimations: 'fx-music-animations-off',
+    introAnimations: 'fx-intro-animations-off',
+    letterAnimations: 'fx-letter-animations-off'
+};
+const effectSettingsItems = readArray('effects.settings', [
+    { key: 'rain', label: 'Mưa nền' },
+    { key: 'aurora', label: 'Aurora nền' },
+    { key: 'lightning', label: 'Sấm chớp' },
+    { key: 'particles', label: 'Hiệu ứng khi click' },
+    { key: 'oneko', label: 'Pet chạy theo chuột' },
+    { key: 'lightBackground', label: 'Ảnh nền nhẹ' },
+    { key: 'typing', label: 'Gõ chữ tên' },
+    { key: 'musicAnimations', label: 'Animation nhạc' },
+    { key: 'introAnimations', label: 'Animation màn mở đầu' },
+    { key: 'letterAnimations', label: 'Animation bức thư bí mật' }
+]);
+
+function loadEffectSettings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(EFFECT_STORAGE_KEY) || '{}');
+        if (saved && typeof saved === 'object') return { ...defaultEffectSettings, ...saved };
+    } catch (error) {}
+    return { ...defaultEffectSettings };
+}
+
+let effectSettings = loadEffectSettings();
+window.effectSettings = effectSettings;
+
+function isEffectEnabled(key) {
+    return effectSettings[key] !== false;
+}
+
+function saveEffectSettings() {
+    try {
+        localStorage.setItem(EFFECT_STORAGE_KEY, JSON.stringify(effectSettings));
+    } catch (error) {}
+}
+
+function clearEffectCanvas(id) {
+    const canvas = document.getElementById(id);
+    const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+    if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function applyEffectSettings() {
+    window.effectSettings = effectSettings;
+    Object.entries(effectBodyClasses).forEach(([key, className]) => {
+        document.body.classList.toggle(className, !isEffectEnabled(key));
+    });
+    document.body.classList.toggle('fx-light-background-on', isEffectEnabled('lightBackground'));
+    if (currentBackgroundMediaConfig) {
+        setupBackgroundMedia(currentBackgroundMediaConfig);
+        if (!isEffectEnabled('lightBackground') && document.body.classList.contains('profile-ready')) activateAnimatedBackground();
+    }
+    if (!isEffectEnabled('rain')) clearEffectCanvas('rain-canvas');
+    if (!isEffectEnabled('aurora')) clearEffectCanvas('aurora-canvas');
+    if (!isEffectEnabled('lightning')) clearEffectCanvas('lightning-canvas');
+    if (!isEffectEnabled('particles')) clearEffectCanvas('particle-canvas');
+    const bubble = document.getElementById('oneko-bubble');
+    if (!isEffectEnabled('oneko') && bubble) bubble.classList.remove('show');
+}
+
+function renderEffectSettingsPanel() {
+    const list = document.getElementById('effects-settings-list');
+    if (!list) return;
+    list.replaceChildren();
+    effectSettingsItems.forEach(item => {
+        const key = item.key;
+        if (!key || !Object.prototype.hasOwnProperty.call(defaultEffectSettings, key)) return;
+
+        const label = document.createElement('label');
+        const text = document.createElement('span');
+        const input = document.createElement('input');
+        const switchEl = document.createElement('span');
+
+        label.className = 'effect-toggle hover-target';
+        text.textContent = item.label || key;
+        input.type = 'checkbox';
+        input.checked = isEffectEnabled(key);
+        input.dataset.effect = key;
+        switchEl.className = 'effect-switch';
+
+        input.addEventListener('change', () => {
+            effectSettings[key] = input.checked;
+            saveEffectSettings();
+            applyEffectSettings();
+            const status = document.getElementById('effects-settings-status');
+            if (status) status.textContent = input.checked ? 'Đã bật lại hiệu ứng.' : 'Đã tắt hiệu ứng để nhẹ máy hơn.';
+        });
+
+        label.append(text, input, switchEl);
+        list.appendChild(label);
+    });
+}
+
+function initEffectSettingsPanel() {
+    const toggle = document.getElementById('dynamic-edit-toggle');
+    const panel = document.getElementById('dynamic-panel');
+    const closeBtn = document.getElementById('dynamic-close');
+    const resetBtn = document.getElementById('effects-reset');
+
+    if (!toggle || !panel) return;
+
+    const openPanel = () => {
+        renderEffectSettingsPanel();
+        panel.classList.add('open');
+        panel.setAttribute('aria-hidden', 'false');
+    };
+    const closePanel = () => {
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+    };
+
+    toggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        panel.classList.contains('open') ? closePanel() : openPanel();
+    });
+    closeBtn && closeBtn.addEventListener('click', closePanel);
+    panel.addEventListener('click', (event) => {
+        if (event.target === panel) closePanel();
+    });
+    resetBtn && resetBtn.addEventListener('click', () => {
+        effectSettings = { ...defaultEffectSettings };
+        saveEffectSettings();
+        applyEffectSettings();
+        renderEffectSettingsPanel();
+        const status = document.getElementById('effects-settings-status');
+        if (status) status.textContent = 'Tất cả hiệu ứng đã được bật lại.';
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && panel.classList.contains('open')) closePanel();
+    });
+
+    applyEffectSettings();
+}
+
+initEffectSettingsPanel();
+
+const secretLetterConfig = {
+    title: 'ACCESS GRANTED',
+    subtitle: 'Phong thư được dựng bằng code',
+    codeLines: [
+        "const nguoiMoDuocThu = 'bạn';",
+        "const loiCamOn = 'cảm ơn vì đã đi tới tận đây';",
+        "const secret = await fetch('/api/secret-link');",
+        "if (heart.isTrusted(nguoiMoDuocThu)) {",
+        "    paper.slideOut();",
+        "    openHiddenLink(secret);",
+        "}"
+    ],
+    envelopeTokens: [
+        "to: trusted.visitor",
+        "from: hidden.server",
+        "await secret.link()",
+        "if (open) slide()",
+        "return heart;",
+        "=> thankYou",
+        "</>",
+        "0xLOVE",
+        "paper.push()",
+        "class Letter {}",
+        "secret.link()",
+        "try { believe(); }",
+        "openHiddenLink()",
+        "while(true) remember();",
+        "export default you",
+        "Promise.resolve(us)"
+    ],
+    paperTitle: 'Cảm ơn bạn',
+    paperLines: [
+        'Cảm ơn vì đã trả lời đúng cả 5 câu.',
+        'Tờ giấy này chỉ hiện ra cho người thật sự mở được phần bí mật.',
+        'Đường link bên dưới được lấy từ server nên không nằm lộ trong mã của trang.'
+    ],
+    paperHint: 'Bấm vào phong thư để kéo tờ giấy ra.',
+    linkLabel: 'Mở đường link bí mật',
+    namePrompt: 'Nhập tên của bạn để nhận thư',
+    namePlaceholder: 'Tên của bạn',
+    nameRequiredMessage: 'Nhập tên đã nhé.',
+    unlockEndpoint: '/api/secret-unlock',
+    linkEndpoint: '/api/secret-link',
+    ...readObject('secretLetter', {})
+};
+let secretLinkLoaded = false;
+let secretLinkUrl = '';
+let secretLinkLabel = '';
+let secretVisitorName = '';
+let secretAwaitingName = false;
+
+function secretNameForLetter() {
+    return (secretVisitorName || 'bạn').trim();
+}
+
+function personalizeSecretText(text) {
+    return String(text || '').replaceAll('{name}', secretNameForLetter());
+}
+
+function getSecretLinkEndpoint() {
+    return secretLetterConfig.linkEndpoint || '/api/secret-link';
+}
+
+function prepareSecretLinkButton() {
+    const link = document.getElementById('secret-link-btn');
+    if (!link) return null;
+    secretLinkUrl = getSecretLinkEndpoint();
+    link.href = secretLinkUrl;
+    link.hidden = false;
+    return link;
+}
+
+function renderSecretLetter() {
+    setText('#code-letter-kicker', secretLetterConfig.title || 'ACCESS GRANTED');
+    setText('#code-letter-title', secretLetterConfig.subtitle || 'Phong thư được dựng bằng code');
+    setText('#code-letter-hint', secretLetterConfig.paperHint || 'Bấm vào phong thư để kéo tờ giấy ra.');
+    const rawPaperTitle = secretLetterConfig.paperTitle || 'Cảm ơn {name}';
+    const paperTitle = rawPaperTitle.includes('{name}')
+        ? personalizeSecretText(rawPaperTitle)
+        : `Cảm ơn ${secretNameForLetter()}`;
+    setText('#paper-letter-title', paperTitle);
+
+    const codePattern = document.getElementById('code-envelope-pattern');
+    if (codePattern) {
+        codePattern.replaceChildren();
+        const fallbackTokens = secretLetterConfig.envelopeTokens || secretLetterConfig.codeLines;
+        readArray('secretLetter.envelopeTokens', fallbackTokens).slice(0, 3).forEach(line => {
+            const span = document.createElement('span');
+            span.className = 'line';
+            span.textContent = line;
+            codePattern.appendChild(span);
+        });
+        while (codePattern.children.length < 3) {
+            const span = document.createElement('span');
+            span.className = 'line';
+            codePattern.appendChild(span);
+        }
+    }
+
+    const paperBody = document.getElementById('paper-letter-body');
+    if (paperBody) {
+        paperBody.replaceChildren();
+        const paperLines = readArray('secretLetter.paperLines', secretLetterConfig.paperLines);
+        if (!paperLines.some(line => String(line).includes('{name}'))) {
+            const intro = document.createElement('p');
+            intro.textContent = `Cảm ơn ${secretNameForLetter()} vì đã trả lời đúng cả 5 câu.`;
+            paperBody.appendChild(intro);
+        }
+        paperLines.forEach(line => {
+            const p = document.createElement('p');
+            p.textContent = personalizeSecretText(line);
+            paperBody.appendChild(p);
+        });
+    }
+
+    const linkText = document.querySelector('#secret-link-btn span');
+    if (linkText) linkText.textContent = secretLetterConfig.linkLabel || 'Mở đường link bí mật';
+}
+
+async function unlockSecretOnServer() {
+    const response = await fetch(secretLetterConfig.unlockEndpoint || '/api/secret-unlock', {
+        method: 'POST',
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ answers: secretAnswers, visitorName: secretVisitorName })
+    });
+    if (!response.ok) throw new Error('Secret server unlock failed');
+    const payload = await response.json();
+    if (!payload || payload.unlocked !== true) throw new Error('Secret server unlock rejected');
+    return payload;
+}
+
+function openSecretLetter() {
+    renderSecretLetter();
+    closeZoom();
+    closeAllPhotoZooms();
+    const modal = document.getElementById('secret-modal');
+    const album = document.getElementById('secret-album');
+    const stage = document.getElementById('secret-letter-stage');
+    const link = document.getElementById('secret-link-btn');
+    const status = document.getElementById('secret-link-status');
+
+    if (modal) modal.style.display = 'none';
+    if (album) album.style.display = 'none';
+    if (link) {
+        link.hidden = true;
+        link.href = getSecretLinkEndpoint();
+    }
+    if (status) status.textContent = '';
+    secretLinkLoaded = false;
+    secretLinkUrl = '';
+    secretLinkLabel = '';
+
+    if (stage) {
+        stage.classList.add('open');
+        stage.classList.remove('opened');
+        stage.setAttribute('aria-hidden', 'false');
+    }
+}
+
+async function loadSecretLink(popupWindow = null) {
+    if (secretLinkLoaded) {
+        if (popupWindow && secretLinkUrl) popupWindow.location.href = secretLinkUrl;
+        return secretLinkUrl;
+    }
+    const link = prepareSecretLinkButton();
+    const status = document.getElementById('secret-link-status');
+    if (!link) return;
+
+    if (status) status.textContent = 'Đang lấy link bí mật...';
+    try {
+        const response = await fetch(secretLetterConfig.linkEndpoint || '/api/secret-link', {
+            method: 'POST',
+            cache: 'no-store',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) throw new Error('Secret link request failed');
+        const payload = await response.json();
+        if (!payload || !payload.url) throw new Error('Secret link is empty');
+        secretLinkUrl = payload.openUrl || getSecretLinkEndpoint();
+        secretLinkLabel = payload.label || secretLetterConfig.linkLabel || 'Mở đường link bí mật';
+        link.href = secretLinkUrl;
+        link.hidden = false;
+        const linkText = link.querySelector('span');
+        if (linkText) linkText.textContent = secretLinkLabel;
+        if (status) status.textContent = 'Link đã sẵn sàng.';
+        secretLinkLoaded = true;
+        if (popupWindow) popupWindow.location.href = secretLinkUrl;
+        return secretLinkUrl;
+    } catch (error) {
+        if (status) status.textContent = 'Link vẫn đang bị khóa hoặc Cloudflare chưa cấu hình xong.';
+        if (popupWindow) popupWindow.close();
+        return '';
+    }
+}
+
+function togglePaperLetter() {
+    const stage = document.getElementById('secret-letter-stage');
+    if (!stage) return;
+    if (stage.classList.contains('opened')) {
+        stage.classList.remove('opened');
+        return;
+    }
+    stage.classList.add('opened');
+    loadSecretLink();
+}
+
+async function handleSecretLinkClick(event) {
+    event.stopPropagation();
+    prepareSecretLinkButton();
+}
+
+function closeSecretLetter() {
+    const stage = document.getElementById('secret-letter-stage');
+    if (!stage) return;
+    stage.classList.remove('open', 'opened');
+    stage.setAttribute('aria-hidden', 'true');
+}
+
+const codeLetterButton = document.getElementById('code-letter');
+const closeLetterButton = document.getElementById('secret-letter-close');
+const paperLetter = document.getElementById('paper-letter');
+const secretLinkButton = document.getElementById('secret-link-btn');
+codeLetterButton && codeLetterButton.addEventListener('click', (event) => {
+    event.stopPropagation();
+    togglePaperLetter();
+});
+paperLetter && paperLetter.addEventListener('click', (event) => event.stopPropagation());
+secretLinkButton && secretLinkButton.addEventListener('click', handleSecretLinkClick);
+closeLetterButton && closeLetterButton.addEventListener('click', closeSecretLetter);
+document.addEventListener('keydown', (event) => {
+    const stage = document.getElementById('secret-letter-stage');
+    if (event.key === 'Escape' && stage && stage.classList.contains('open')) closeSecretLetter();
+});
+
+const secretImages = readArray('secret.albumImages', [
+    "https://i.pinimg.com/736x/8f/c3/a2/8fc3a288414562024227361427c38525.jpg", 
+    "avt.png", 
+]);
+const albumImages = readArray('albumImages', readArray('floatingPhotos', secretImages));
+let albumIndex = 0;
+let albumFlipTimer = null;
+const albumPreloadCache = new Map();
+
+function preloadAlbumImage(src) {
+    if (!src) return Promise.resolve();
+    if (albumPreloadCache.has(src)) return albumPreloadCache.get(src);
+    const promise = new Promise(resolve => {
+        const img = new Image();
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = src;
+    });
+    albumPreloadCache.set(src, promise);
+    return promise;
+}
+
+function preloadAlbumNeighbors() {
+    const sources = getAlbumSources();
+    if (!sources.length) return;
+    [-1, 0, 1].forEach(offset => {
+        const index = (albumIndex + offset + sources.length) % sources.length;
+        preloadAlbumImage(sources[index]);
+    });
+}
+
+let secretStep = 0;
+const secretAnswers = [];
+
+const SECRET_HASHES = readObject('secret.hashes', {
+    q1: ["5569fee58852767e54549a63c670a7b9239373162057ab9cfa115cbd7c8e0312"],
+    q2: ["cfccfcdeb2a5022c816b8c3e50353698c6994a2a7bea4b8ea6aef2fe56880f22", "4f9db7f8e5068a3ed09c4bdf2ddd980a290126b497155aba1b4a385622d13144"],
+    q3: ["edb945ceb76842650f31c6a9aca3738c8b279d26215c172000dbb359d1122565", "9fe5e0a43712f05785002103cfac2add80771a19d76f2c562633f65375ea5581", "2a043f367b9f0b049e6058c73f48e6ddcb18817643ee2670e9723b549cf92522", "bf81d5020b8144437d0264d3d4d6299efcdd0eceae863dd38d7bb3aaaf65b910", "51945df720a5a6e216939c07a49713aa1745b28c88a901548d3c499fc34a7057", "13bbbbfaaf34c58eb5865c9dd5a14f2a5f90574f2d71836d80e665fc2a534182", "99dd7c430a2df2a02d96a037c69e993b9ade9986bbcfb365db5f3e4b48f55a02", "1adb9cc750c4b720ab417abb40cb764bb123db073305311e646821a9883871fd", "df224bb7fbd8007a594eff43282bd9f20bc81e068ca0f51dc3b5bda7c6b6bfd0", "b2b8ae9ffb956e2b14cce0c2e19700ac2d9b6734f2901c3cc4d53bc0e53b7f6c"],
+    q4: [["6ca5cab77e702c787b4c14b3d3bf26bad43da606be6eed04ab0b9720120ae081", "834c3f2a14761344390c63cd617290a7e788def05f64f34e61670eba5d2a8c81", "8517b64a7dfada982abdf62810e1c248d645151dc3d2352075c5cad87b3a2221"], ["09fc4d396def2851157d5a4dc35f7e86f56c079a7a95c3365f14d368f4c23454", "d6a72360eeb5ee83ad84df5da11791b59f9b26a295165a7a44719a6e3fcbd4fe"], ["59a4432dd23c905b15cdbec9f74a19330b9120e7672add44930595e6fa106243", "8db8074f03421353e962756839c036480f498141e07c7af8cfeb6b36cc59e562", "0209442e115ad7bc79fd281d91423a86b619e3c711fe574b7cc198d2e3c461c4"], ["5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b", "4f1d5073699e13bec20d5ad5e61ddfd4d06fd8e35fc5e4d5260eb72a968aa009", "ef260e9aa3c673af240d17a2660480361a8e081d1ffeca2a5ed0e3219fc18567", "9623c1ece5cf9eac8c087030d2c4be5747556cf40920ebfeba1fcc0cc976f123"], ["3524a999125607cc498c6d0300828b0fe9ee90ca7bda75eb3eabd9133fa9a994", "ff460cf152ea8401e167a3305e73d0665154452c988abaf46fece3035bf55b09", "cde48537ca2c28084ff560826d0e6388b7c57a51497a6cb56f397289e52ff41b"]],
+    q5: ["4b2f2ae302905c6447f8b59844490cb8e072e8f90aba9bbf7785cea9ca2a4207", "57cd5be2dda0570e03573bd0bc3f22b2ceb0d9e3100c935bcfa4d3b53d5e45ba"]
+});
+
+const secretQuestionData = readArray('secret.questions', [
+    { question: "1/5 - Ngày tháng năm sinh của Duy Lâm?", placeholders: ["Nhập ngày / tháng / năm"], validator: "birthDate", error: "Sai rồi. Hãy thử lại." },
+    { question: "2/5 - Tên gọi ở nhà của tôi là gì?", placeholders: ["Nhập tên gọi ở nhà"], validator: "homeName", error: "Chưa đúng rồi. Hãy thử lại." },
+    { question: "3/5 - Thể loại nhạc mà tôi yêu thích là gì?", placeholders: ["Nhập thể loại nhạc"], validator: "musicTaste", error: "Chưa đúng rồi. Hãy thử lại." },
+    { question: "4/5 - Sở thích của tôi là gì? Trả lời ít nhất 2 ý đúng.", placeholders: ["Sở thích thứ 1", "Sở thích thứ 2"], validator: "hobbies", error: "Câu này cần ít nhất 2 ý đúng." },
+    { question: "5/5 - Tên thật của người bạn thân nhất của tôi?", placeholders: ["Nhập đầy đủ họ tên"], validator: "bestFriend", error: "Chưa đúng người rồi. Hãy nhập đầy đủ họ tên nhé!" }
+]);
+
+const secretQuestions = secretQuestionData.map(item => ({
+    question: item.question || '',
+    placeholders: Array.isArray(item.placeholders) ? item.placeholders : ['Nhập câu trả lời'],
+    validate: (values) => validateSecretAnswer(item.validator, values),
+    error: item.error || 'Chưa đúng rồi. Hãy thử lại.'
+}));
+
+async function validateSecretAnswer(type, values) {
+    if (type === 'birthDate') return hashInSet(normalizeSecretDate(values[0]), SECRET_HASHES.q1 || []);
+    if (type === 'homeName') return hashInSet(normalizeSecretText(values[0]), SECRET_HASHES.q2 || []);
+    if (type === 'musicTaste') return hashCandidates(values[0], SECRET_HASHES.q3 || []);
+    if (type === 'hobbies') {
+        const joined = values.join(" ");
+        const candidates = makeSecretCandidates(joined);
+        let matched = 0;
+        for (const group of (SECRET_HASHES.q4 || [])) {
+            if (await anyCandidateInSet(candidates, group)) matched++;
+        }
+        return matched >= 2;
+    }
+    if (type === 'bestFriend') {
+        const encodedTarget = readData('secret.bestFriendTargetEncoded', "bHV1IHRoaSBtYW4gbmhp");
+        const targetHash = await sha256Hex(atob(encodedTarget));
+        return await hashInSet(normalizeSecretText(values[0]), [targetHash]);
+    }
+    return false;
+}
+
+function openSecret() {
+    resetSecretQuiz();
+    document.getElementById('secret-modal').style.display = 'flex';
+    renderSecretQuestion();
+}
+
+function closeSecret() {
+    resetSecretQuiz();
+    document.getElementById('secret-modal').style.display = 'none';
+}
+
+function resetSecretQuiz() {
+    secretStep = 0;
+    secretAnswers.length = 0;
+    secretVisitorName = '';
+    secretAwaitingName = false;
+    const msg = document.getElementById('secret-message');
+    if (msg) msg.textContent = '';
+    const submitBtn = document.querySelector('.secret-submit');
+    if (submitBtn) {
+        submitBtn.textContent = 'NEXT';
+        submitBtn.disabled = false;
+    }
+}
+
+function normalizeSecretText(str) { return String(str || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9\s/]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function normalizeSecretDate(str) { let raw = String(str || '').trim().replace(/[.\-\s]/g, '/'); if (/^\d{8}$/.test(raw)) { raw = raw.slice(0, 2) + '/' + raw.slice(2, 4) + '/' + raw.slice(4); } const parts = raw.split('/').filter(Boolean); if (parts.length !== 3) return raw; const day = String(parseInt(parts[0], 10)).padStart(2, '0'); const month = String(parseInt(parts[1], 10)).padStart(2, '0'); const year = parts[2]; return `${day}/${month}/${year}`; }
+function normalizeSecretMonth(str) { let raw = String(str || '').trim().replace(/[.\-\s]/g, '/'); const parts = raw.split('/').filter(Boolean); if (parts.length < 2) return raw; const month = String(parseInt(parts[0], 10)).padStart(2, '0'); const year = parts[1]; return `${month}/${year}`; }
+async function sha256Hex(value) { const data = new TextEncoder().encode(value); const buffer = await crypto.subtle.digest('SHA-256', data); return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function hashInSet(value, hashSet) { const digest = await sha256Hex(value); return hashSet.includes(digest); }
+function makeSecretCandidates(value) { const text = normalizeSecretText(value); const words = text.split(' ').filter(Boolean); const candidates = new Set([text, text.replace(/\s+/g, '')]); words.forEach(word => candidates.add(word)); for (let i = 0; i < words.length - 1; i++) { candidates.add(words[i] + ' ' + words[i + 1]); candidates.add(words[i] + words[i + 1]); } return [...candidates].filter(Boolean); }
+async function anyCandidateInSet(candidates, hashSet) { for (const candidate of candidates) { if (await hashInSet(candidate, hashSet)) return true; } return false; }
+async function hashCandidates(value, hashSet) { return anyCandidateInSet(makeSecretCandidates(value), hashSet); }
+
+function renderSecretQuestion() {
+    const q = secretQuestions[secretStep];
+    const wrap = document.getElementById('secret-question-wrap');
+    const label = document.getElementById('secret-step-label');
+    const percent = document.getElementById('secret-step-percent');
+    const fill = document.getElementById('secret-progress-fill');
+    const msg = document.getElementById('secret-message');
+
+    label.textContent = `QUESTION ${secretStep + 1}/5`;
+    percent.textContent = `${(secretStep + 1) * 20}%`;
+    fill.style.width = `${(secretStep + 1) * 20}%`;
+    msg.textContent = '';
+
+    wrap.classList.remove('out');
+    wrap.innerHTML = `
+        <div class="secret-question">${q.question}</div>
+        ${q.placeholders.map((ph, index) => `<input type="text" class="secret-input" data-secret-input="${index}" placeholder="${ph}" autocomplete="off">`).join('')}
+    `;
+
+    const firstInput = wrap.querySelector('.secret-input');
+    setTimeout(() => firstInput && firstInput.focus(), 80);
+
+    wrap.querySelectorAll('.secret-input').forEach(input => {
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') submitSecretStep();
+            if (event.key === 'Escape') closeSecret();
+        });
+    });
+}
+
+function renderSecretNamePrompt() {
+    secretAwaitingName = true;
+    const wrap = document.getElementById('secret-question-wrap');
+    const label = document.getElementById('secret-step-label');
+    const percent = document.getElementById('secret-step-percent');
+    const fill = document.getElementById('secret-progress-fill');
+    const msg = document.getElementById('secret-message');
+    const submitBtn = document.querySelector('.secret-submit');
+
+    if (label) label.textContent = 'ACCESS NAME';
+    if (percent) percent.textContent = '100%';
+    if (fill) fill.style.width = '100%';
+    if (msg) msg.textContent = '';
+    if (submitBtn) submitBtn.textContent = 'OPEN';
+
+    wrap.classList.remove('out');
+    wrap.innerHTML = `
+        <div class="secret-name-wrap">
+            <div class="secret-question">${secretLetterConfig.namePrompt || 'Nhập tên của bạn để nhận thư'}</div>
+            <input type="text" class="secret-input" data-secret-name-input placeholder="${secretLetterConfig.namePlaceholder || 'Tên của bạn'}" autocomplete="name" maxlength="80">
+        </div>
+    `;
+
+    const input = wrap.querySelector('[data-secret-name-input]');
+    setTimeout(() => input && input.focus(), 80);
+    input && input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') submitSecretStep();
+        if (event.key === 'Escape') closeSecret();
+    });
+}
+
+async function submitSecretName() {
+    const input = document.querySelector('[data-secret-name-input]');
+    const msg = document.getElementById('secret-message');
+    const submitBtn = document.querySelector('.secret-submit');
+    const value = input ? input.value.trim().replace(/\s+/g, ' ') : '';
+
+    if (!value) {
+        if (input) input.classList.add('error');
+        if (msg) msg.textContent = secretLetterConfig.nameRequiredMessage || 'Nhập tên đã nhé.';
+        return;
+    }
+
+    secretVisitorName = value.slice(0, 80);
+    if (msg) msg.textContent = 'Đúng rồi, đang mở khóa thư bí mật...';
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+        await unlockSecretOnServer();
+    } catch (error) {}
+    if (submitBtn) submitBtn.disabled = false;
+    openSecretLetter();
+    resetSecretQuiz();
+}
+
+let secretSubmitting = false;
+
+async function submitSecretStep() {
+    if (secretSubmitting) return;
+    if (secretAwaitingName) {
+        await submitSecretName();
+        return;
+    }
+
+    const q = secretQuestions[secretStep];
+    const wrap = document.getElementById('secret-question-wrap');
+    const inputs = Array.from(wrap.querySelectorAll('.secret-input'));
+    const values = inputs.map(input => input.value.trim());
+    const msg = document.getElementById('secret-message');
+    const submitBtn = document.querySelector('.secret-submit');
+
+    inputs.forEach(input => input.classList.remove('error'));
+
+    if (values.some(v => !v)) {
+        inputs.filter(input => !input.value.trim()).forEach(input => input.classList.add('error'));
+        msg.textContent = 'Nhập hết ô trả lời đã nhé.';
+        return;
+    }
+
+    secretSubmitting = true;
+    if (submitBtn) submitBtn.disabled = true;
+
+    const isCorrect = await q.validate(values);
+
+    secretSubmitting = false;
+    if (submitBtn) submitBtn.disabled = false;
+
+    if (!isCorrect) {
+        inputs.forEach(input => input.classList.add('error'));
+        msg.textContent = q.error;
+        return;
+    }
+
+    secretAnswers[secretStep] = values;
+    createParticles(window.innerWidth / 2, window.innerHeight / 2);
+
+    if (secretStep >= secretQuestions.length - 1) {
+        msg.textContent = 'Đúng cả 5 câu rồi.';
+        renderSecretNamePrompt();
+        return;
+    }
+
+    wrap.classList.add('out');
+    setTimeout(() => {
+        secretStep++;
+        renderSecretQuestion();
+    }, 230);
+}
+
+function getAlbumSources() {
+    return albumImages.length ? albumImages : secretImages;
+}
+
+function updateAlbumCard(direction = 1, animate = true) {
+    const sources = getAlbumSources();
+    const image = document.getElementById('album-card-img');
+    const card = document.getElementById('album-card');
+    const counter = document.getElementById('album-counter');
+    if (!image || !card || !sources.length) return;
+
+    const applyImage = () => {
+        image.src = sources[albumIndex];
+        image.alt = `Album photo ${albumIndex + 1}`;
+        if (counter) counter.textContent = `${albumIndex + 1} / ${sources.length}`;
+        preloadAlbumNeighbors();
+    };
+
+    clearTimeout(albumFlipTimer);
+    card.classList.remove('flipping-next', 'flipping-prev');
+    applyImage();
+    if (!animate) {
+        return;
+    }
+
+    void card.offsetWidth;
+    card.classList.add(direction >= 0 ? 'flipping-next' : 'flipping-prev');
+    albumFlipTimer = setTimeout(() => card.classList.remove('flipping-next', 'flipping-prev'), 360);
+}
+
+function changeAlbumPhoto(delta) {
+    const sources = getAlbumSources();
+    if (!sources.length) return;
+    albumIndex = (albumIndex + delta + sources.length) % sources.length;
+    updateAlbumCard(delta, true);
+}
+
+function openAlbum(startIndex = 0) {
+    const album = document.getElementById('secret-album');
+    const sources = getAlbumSources();
+    if (!album || !sources.length) return;
+    albumIndex = Math.max(0, Math.min(Number(startIndex) || 0, sources.length - 1));
+    updateAlbumCard(1, false);
+    album.classList.add('open');
+    album.setAttribute('aria-hidden', 'false');
+}
+
+function closeAlbum() {
+    const album = document.getElementById('secret-album');
+    if (!album) return;
+    album.classList.remove('open');
+    album.setAttribute('aria-hidden', 'true');
+}
+
+function initAlbumViewer() {
+    const album = document.getElementById('secret-album');
+    const shell = album?.querySelector('.album-shell');
+    const closeBtn = document.getElementById('album-close');
+    const prevBtn = document.getElementById('album-prev');
+    const nextBtn = document.getElementById('album-next');
+    if (!album) return;
+
+    closeBtn && closeBtn.addEventListener('click', closeAlbum);
+    prevBtn && prevBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        changeAlbumPhoto(-1);
+    });
+    nextBtn && nextBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        changeAlbumPhoto(1);
+    });
+    shell && shell.addEventListener('click', (event) => event.stopPropagation());
+    album.addEventListener('click', closeAlbum);
+    document.addEventListener('keydown', (event) => {
+        if (!album.classList.contains('open')) return;
+        if (event.key === 'Escape') closeAlbum();
+        if (event.key === 'ArrowLeft') changeAlbumPhoto(-1);
+        if (event.key === 'ArrowRight') changeAlbumPhoto(1);
+    });
+}
+
+initAlbumViewer();
+
+
+// ============================================================
+// ONEKO PIXEL PET
+// ============================================================
+(function onekoPet() {
+    const ONEKO_CONFIG = {
+        size: 32,
+        scale: 1.35,
+        speed: 10,
+        stopDistance: 48,
+        frameMs: 100,
+        bubbleTime: 2600,
+        returnDelay: 30000,
+        ...readObject('oneko', {}),
+        phrases: readArray('oneko.phrases', ["Click vô tui làm gì", "Meow~", "Tui là Dylanz", "người sẽ giúp bạn khám phá profile này", "Meow", "Mlem mlem~"])
+    };
+
+    document.documentElement.style.setProperty('--oneko-size', ONEKO_CONFIG.size + 'px');
+    document.documentElement.style.setProperty('--oneko-scale', ONEKO_CONFIG.scale);
+    document.documentElement.style.setProperty('--oneko-speed', ONEKO_CONFIG.speed);
+    document.documentElement.style.setProperty('--oneko-stop-distance', ONEKO_CONFIG.stopDistance);
+    document.documentElement.style.setProperty('--oneko-bubble-time', ONEKO_CONFIG.bubbleTime + 'ms');
+
+    const nekoEl = document.createElement("div");
+    const bubbleEl = document.createElement("div");
+
+    let nekoPosX = 32; let nekoPosY = 32; let mousePosX = window.innerWidth / 2; let mousePosY = window.innerHeight / 2;
+    let frameCount = 0; let idleTime = 0; let idleAnimation = null; let idleAnimationFrame = 0; let bubbleTimer = null; let phraseIndex = 0;
+    let nekoMode = "follow";
+    let nekoTargetX = mousePosX;
+    let nekoTargetY = mousePosY;
+    let nekoReturnTimer = null;
+
+    const spriteSets = {
+        idle: [[-3, -3]], alert: [[-7, -3]], scratch: [[-5, 0], [-6, 0], [-7, 0]],
+        tired: [[-3, -2]], sleeping: [[-2, 0], [-2, -1]],
+        N: [[-1, -2], [-1, -3]], NE: [[0, -2], [0, -3]], E: [[-3, 0], [-3, -1]], SE: [[-5, -1], [-5, -2]],
+        S: [[-6, -3], [-7, -2]], SW: [[-5, -3], [-6, -1]], W: [[-4, -2], [-4, -3]], NW: [[-1, 0], [-1, -1]]
+    };
+
+    function create() {
+        nekoEl.id = "oneko";
+        nekoEl.style.backgroundImage = "url('data:image/gif;base64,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')";
+        nekoEl.style.left = "16px"; nekoEl.style.top = "16px"; bubbleEl.id = "oneko-bubble";
+        document.body.appendChild(nekoEl); document.body.appendChild(bubbleEl);
+        document.addEventListener('mousemove', (event) => { mousePosX = event.clientX; mousePosY = event.clientY; }, { passive: true });
+        document.addEventListener('touchstart', handleTouch, { passive: true });
+        nekoEl.addEventListener('click', (event) => { event.stopPropagation(); showBubble(); });
+        nekoEl.addEventListener('touchend', (event) => { event.stopPropagation(); showBubble(); }, { passive: true });
+        setSprite('idle', 0); updateBubblePosition(); window.onekoInterval = setInterval(frame, ONEKO_CONFIG.frameMs);
+    }
+
+    function handleTouch(event) { if (!event.touches || !event.touches.length) return; mousePosX = event.touches[0].clientX; mousePosY = event.touches[0].clientY; }
+    function setSprite(name, frame) { const sprite = spriteSets[name][frame % spriteSets[name].length]; nekoEl.style.backgroundPosition = `${sprite[0] * ONEKO_CONFIG.size}px ${sprite[1] * ONEKO_CONFIG.size}px`; }
+    function resetIdleAnimation() { idleAnimation = null; idleAnimationFrame = 0; }
+    function idle() {
+        idleTime += 1;
+        if (idleTime > 10 && Math.floor(Math.random() * 200) === 0 && idleAnimation == null) { idleAnimation = ["sleeping", "scratch"][Math.floor(Math.random() * 2)]; }
+        switch (idleAnimation) {
+            case "sleeping": if (idleAnimationFrame < 8) { setSprite("tired", 0); break; } setSprite("sleeping", Math.floor(idleAnimationFrame / 4)); if (idleAnimationFrame > 192) resetIdleAnimation(); break;
+            case "scratch": setSprite("scratch", idleAnimationFrame); if (idleAnimationFrame > 9) resetIdleAnimation(); break;
+            default: setSprite("idle", 0); return;
+        }
+        idleAnimationFrame += 1;
+    }
+    function updatePosition() { nekoEl.style.left = `${nekoPosX - ONEKO_CONFIG.size / 2}px`; nekoEl.style.top = `${nekoPosY - ONEKO_CONFIG.size / 2}px`; updateBubblePosition(); }
+    function updateBubblePosition() { const scale = ONEKO_CONFIG.scale; bubbleEl.style.left = `${nekoPosX}px`; bubbleEl.style.top = `${nekoPosY - (ONEKO_CONFIG.size * scale) - 18}px`; }
+    function setWalkSprite(diffX, diffY, distance) {
+        let direction = "";
+        direction = diffY / distance > 0.5 ? "N" : "";
+        direction += diffY / distance < -0.5 ? "S" : "";
+        direction += diffX / distance > 0.5 ? "W" : "";
+        direction += diffX / distance < -0.5 ? "E" : "";
+        setSprite(direction || "idle", frameCount);
+    }
+    function walkTo(targetX, targetY, speed = ONEKO_CONFIG.speed) {
+        const diffX = nekoPosX - targetX;
+        const diffY = nekoPosY - targetY;
+        const distance = Math.sqrt(diffX ** 2 + diffY ** 2);
+        if (distance < speed) return distance;
+        setWalkSprite(diffX, diffY, distance);
+        nekoPosX -= (diffX / distance) * speed;
+        nekoPosY -= (diffY / distance) * speed;
+        updatePosition();
+        return distance;
+    }
+    function startNekoEscape() {
+        if (nekoMode !== "follow") return;
+        nekoMode = "escaping";
+        bubbleEl.classList.remove('show');
+        idleAnimation = null;
+        idleAnimationFrame = 0;
+        const exitLeft = nekoPosX < window.innerWidth / 2;
+        nekoTargetX = exitLeft ? -ONEKO_CONFIG.size * 4 : window.innerWidth + ONEKO_CONFIG.size * 4;
+        nekoTargetY = Math.max(ONEKO_CONFIG.size, Math.min(window.innerHeight - ONEKO_CONFIG.size, nekoPosY + (Math.random() - 0.5) * 180));
+    }
+    function hideNekoTemporarily() {
+        nekoMode = "hidden";
+        nekoEl.style.opacity = "0";
+        nekoEl.style.pointerEvents = "none";
+        bubbleEl.classList.remove('show');
+        clearTimeout(nekoReturnTimer);
+        nekoReturnTimer = setTimeout(returnNekoFromOutside, Number(ONEKO_CONFIG.returnDelay || 30000));
+    }
+    function returnNekoFromOutside() {
+        const enterLeft = Math.random() < 0.5;
+        nekoPosX = enterLeft ? -ONEKO_CONFIG.size * 3 : window.innerWidth + ONEKO_CONFIG.size * 3;
+        nekoPosY = Math.max(ONEKO_CONFIG.size, Math.min(window.innerHeight - ONEKO_CONFIG.size, mousePosY || window.innerHeight / 2));
+        nekoEl.style.opacity = "1";
+        nekoMode = "returning";
+        updatePosition();
+    }
+    function showBubble() {
+        if (!isEffectEnabled('oneko') || nekoMode !== "follow") return;
+        const phrases = ONEKO_CONFIG.phrases;
+        if (!phrases.length) return;
+        const currentIndex = phraseIndex;
+        bubbleEl.textContent = phrases[currentIndex];
+        phraseIndex = currentIndex + 1;
+        bubbleEl.classList.add('show'); updateBubblePosition();
+        clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => { bubbleEl.classList.remove('show'); }, ONEKO_CONFIG.bubbleTime);
+        if (phraseIndex >= phrases.length) {
+            phraseIndex = 0;
+            clearTimeout(bubbleTimer);
+            bubbleTimer = setTimeout(startNekoEscape, ONEKO_CONFIG.bubbleTime);
+        }
+    }
+    function frame() {
+        if (!isEffectEnabled('oneko')) { bubbleEl.classList.remove('show'); return; }
+        if (nekoMode === "hidden") return;
+        frameCount += 1; const diffX = nekoPosX - mousePosX; const diffY = nekoPosY - mousePosY; const distance = Math.sqrt(diffX ** 2 + diffY ** 2);
+        if (nekoMode === "escaping") {
+            const escapeDistance = walkTo(nekoTargetX, nekoTargetY, ONEKO_CONFIG.speed * 1.35);
+            if (escapeDistance < ONEKO_CONFIG.speed * 1.6) hideNekoTemporarily();
+            return;
+        }
+        if (nekoMode === "returning") {
+            const returnDistance = walkTo(mousePosX, mousePosY, ONEKO_CONFIG.speed * 1.15);
+            if (returnDistance < ONEKO_CONFIG.stopDistance) {
+                nekoMode = "follow";
+                nekoEl.style.pointerEvents = "auto";
+            }
+            return;
+        }
+        if (distance < ONEKO_CONFIG.speed || distance < ONEKO_CONFIG.stopDistance) { idle(); updateBubblePosition(); return; }
+        idleAnimation = null; idleAnimationFrame = 0;
+        if (idleTime > 1) { setSprite("alert", 0); idleTime = Math.min(idleTime, 7); idleTime -= 1; updateBubblePosition(); return; }
+        walkTo(mousePosX, mousePosY);
+    }
+    create();
+})();
+
+// ============================================================
+// PIXEL ENCHANT CLICK PARTICLE SYSTEM
+// ============================================================
+const pCanvas = document.getElementById('particle-canvas');
+const pCtx = pCanvas.getContext('2d');
+pCanvas.width = window.innerWidth;
+pCanvas.height = window.innerHeight;
+
+const particles = [];
+const enchantTexts = readArray('effects.enchantTexts', ['✦ MAGIC ✦', '+XP', 'ENCHANT', 'CRIT!', '+MANA', 'RARE!', '✧ POWER ✧']);
+const enchantColors = readArray('effects.enchantColors', ['#b06cff', '#7d5cff', '#59d8ff', '#fff06a', '#ffffff', '#55ff8a']);
+
+function createParticles(x, y) {
+    if (!isEffectEnabled('particles')) return;
+    createEnchantText(x, y);
+    createEnchantRing(x, y);
+
+    const count = 34;
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 120 + 80;
+        const color = enchantColors[Math.floor(Math.random() * enchantColors.length)];
+        particles.push({
+            x: x + (Math.random() * 10 - 5), y: y + (Math.random() * 10 - 5),
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            gravity: Math.random() * 80 + 30, size: Math.random() > 0.75 ? 10 : 8,
+            color, alpha: 1, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 8,
+            shape: Math.random() > 0.72 ? 'plus' : 'square', born: performance.now(), life: Math.random() * 240 + 760
+        });
+    }
+}
+
+function createEnchantText(x, y) {
+    const text = document.createElement('div'); text.className = 'mc-click-text';
+    text.textContent = enchantTexts[Math.floor(Math.random() * enchantTexts.length)];
+    text.style.left = `${x + (Math.random() * 20 - 10)}px`; text.style.top = `${y - 20}px`;
+    text.style.color = enchantColors[Math.floor(Math.random() * enchantColors.length)];
+    document.body.appendChild(text); setTimeout(() => text.remove(), 950);
+}
+
+function createEnchantRing(x, y) {
+    const ring = document.createElement('div'); ring.className = 'mc-click-ring';
+    ring.style.left = `${x}px`; ring.style.top = `${y}px`;
+    document.body.appendChild(ring); setTimeout(() => ring.remove(), 620);
+}
+
+let lastParticleFrame = performance.now();
+function animateParticles(now) {
+    if (!isEffectEnabled('particles')) {
+        particles.length = 0;
+        pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+        setTimeout(() => requestAnimationFrame(animateParticles), 250);
+        return;
+    }
+    const dt = Math.min((now - lastParticleFrame) / 1000, 0.05); lastParticleFrame = now;
+    pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; const age = now - p.born; const t = age / p.life;
+        if (t >= 1) { particles.splice(i, 1); continue; }
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.gravity * dt; p.rot += p.vr * dt; p.alpha = Math.max(0, 1 - t);
+        pCtx.save(); pCtx.globalAlpha = p.alpha; pCtx.translate(Math.round(p.x), Math.round(p.y)); pCtx.rotate(p.rot);
+        pCtx.fillStyle = p.color; pCtx.shadowColor = p.color; pCtx.shadowBlur = 14;
+        const size = p.size;
+        if (p.shape === 'plus') { pCtx.fillRect(-size / 2, -size * 1.5, size, size * 3); pCtx.fillRect(-size * 1.5, -size / 2, size * 3, size); } 
+        else { pCtx.fillRect(-size / 2, -size / 2, size, size); if (Math.random() > 0.65) pCtx.fillRect(size / 2, -size / 2, size / 2, size / 2); }
+        pCtx.restore();
+    }
+    requestAnimationFrame(animateParticles);
+}
+requestAnimationFrame(animateParticles);
+
+document.addEventListener('click', (e) => {
+    if (!isEffectEnabled('particles')) return;
+    if (e.target.closest('#secret-modal input') || e.target.closest('#secret-album') || e.target.closest('.floating-photo') || e.target.closest('#photo-zoom-overlay') || e.target.closest('#dynamic-panel') || e.target.closest('#secret-letter-stage')) return;
+    createParticles(e.clientX, e.clientY);
+});
+
+// ============================================================
+// RAIN
+// ============================================================
+const rainCanvas = document.getElementById('rain-canvas'); const rCtx = rainCanvas.getContext('2d'); const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+function resizeRain() { rainCanvas.width = window.innerWidth * DPR; rainCanvas.height = window.innerHeight * DPR; rainCanvas.style.width = window.innerWidth + 'px'; rainCanvas.style.height = window.innerHeight + 'px'; rCtx.scale(DPR, DPR); }
+resizeRain();
+const isMobile = window.innerWidth < 768; const dropCount = isMobile ? 50 : 100; const windAngle = 0.15; const drops = [], splashes = []; const W = window.innerWidth, H = window.innerHeight;
+for (let i = 0; i < dropCount; i++) drops.push({ x: Math.random() * W, y: Math.random() * H, speed: Math.random() * 6 + 3, length: Math.random() * 18 + 8, opacity: Math.random() * 0.3 + 0.1, width: Math.random() < 0.2 ? 1.5 : 0.8 });
+
+function drawRain() {
+    if (!isEffectEnabled('rain')) {
+        rCtx.clearRect(0, 0, W, H);
+        setTimeout(() => requestAnimationFrame(drawRain), 500);
+        return;
+    }
+    rCtx.clearRect(0, 0, W, H); rCtx.lineCap = 'round'; const buckets = {};
+    for (let i = 0; i < drops.length; i++) { const d = drops[i]; const key = Math.round(d.opacity * 10); if (!buckets[key]) buckets[key] = []; buckets[key].push(d); }
+    for (const key in buckets) {
+        const opacity = key / 10; rCtx.strokeStyle = `rgba(255,255,255,${opacity})`; rCtx.beginPath(); const group = buckets[key];
+        for (let j = 0; j < group.length; j++) {
+            const d = group[j]; rCtx.moveTo(d.x, d.y); rCtx.lineTo(d.x + Math.sin(windAngle) * d.length, d.y + d.length); d.x += Math.sin(windAngle) * d.speed * 0.3; d.y += d.speed;
+            if (d.y > H) { if (Math.random() < 0.3) splashes.push({ x: d.x, y: H - 2, r: 0, opacity: 0.4 }); d.y = -d.length; d.x = Math.random() * W; }
+            if (d.x > W) d.x = 0;
+        }
+        rCtx.stroke();
+    }
+    if (splashes.length > 20) splashes.splice(0, splashes.length - 20);
+    for (let i = splashes.length - 1; i >= 0; i--) { const s = splashes[i]; rCtx.beginPath(); rCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); rCtx.strokeStyle = `rgba(255,255,255,${s.opacity})`; rCtx.lineWidth = 0.5; rCtx.stroke(); s.r += 0.4; s.opacity -= 0.05; if (s.opacity <= 0) splashes.splice(i, 1); }
+    requestAnimationFrame(drawRain);
+}
+drawRain();
+
+// ============================================================
+// AURORA
+// ============================================================
+const auroraCanvas = document.getElementById('aurora-canvas'); const actx = auroraCanvas.getContext('2d');
+function resizeAurora() { auroraCanvas.width = window.innerWidth; auroraCanvas.height = window.innerHeight; }
+resizeAurora(); auroraCanvas.style.filter = 'blur(24px)';
+let auroraT = 0; const bands = readArray('effects.auroraBands', [ { y: 0.25, color1: [100,220,180], color2: [80,140,255], speed: 0.0008 }, { y: 0.35, color1: [160,100,255], color2: [100,200,200], speed: 0.0012 }, { y: 0.18, color1: [60,180,255], color2: [120,255,180], speed: 0.0006 } ]);
+let lastAuroraFrame = 0;
+function drawAurora(now) {
+    if (!isEffectEnabled('aurora')) {
+        actx.clearRect(0, 0, auroraCanvas.width, auroraCanvas.height);
+        setTimeout(() => requestAnimationFrame(drawAurora), 500);
+        return;
+    }
+    requestAnimationFrame(drawAurora); if (now - lastAuroraFrame < 33) return; lastAuroraFrame = now;
+    const w = auroraCanvas.width, h = auroraCanvas.height; actx.clearRect(0, 0, w, h);
+    bands.forEach((band, bi) => {
+        const bandY = h * band.y; const grad = actx.createLinearGradient(0, 0, w, 0);
+        for (let xi = 0; xi <= 6; xi++) { const t2 = auroraT * band.speed + bi * 2 + xi * 0.8; const alpha = (Math.sin(t2) * 0.5 + 0.5) * 0.22; const c = xi % 2 === 0 ? band.color1 : band.color2; grad.addColorStop(xi/6, `rgba(${c[0]},${c[1]},${c[2]},${alpha})`); }
+        const amp = 40 + bi * 15; actx.beginPath(); actx.moveTo(0, bandY);
+        for (let xi = 0; xi <= w; xi += 16) { const wave = Math.sin(xi*0.006 + auroraT*0.001 + bi) * amp + Math.sin(xi*0.003 + auroraT*0.0007 + bi*2) * (amp*0.5); actx.lineTo(xi, bandY + wave); }
+        actx.lineTo(w, 0); actx.lineTo(0, 0); actx.closePath(); actx.fillStyle = grad; actx.fill();
+    });
+    auroraT++;
+}
+requestAnimationFrame(drawAurora);
+
+window.addEventListener('resize', () => { resizeRain(); resizeAurora(); pCanvas.width = window.innerWidth; pCanvas.height = window.innerHeight; });
+
+// ============================================================
+// FLOATING PHOTOS ANIMATION
+// ============================================================
+// BẠN CÓ THỂ THÊM VÔ HẠN ẢNH VÀO ĐÂY BẰNG CÁCH PHẨY VÀ THÊM LINK
+const floatingPhotoSources = readArray('floatingPhotos', [
+    'picture/anh1.png',
+    'picture/anh2.png',
+    'picture/anh3.png',
+    'picture/anh4.png',
+    'picture/anh5.png',
+    'picture/anh6.png',
+    'picture/anh7.png',
+    'picture/anh8.png',
+    'picture/anh9.png',
+    'picture/anh10.png',
+    'picture/anh11.png',
+    'picture/anh12.png',
+    'picture/anh13.png',
+    'picture/anh14.png',
+    'picture/anh15.png',
+    'picture/anh16.png',
+    'picture/anh17.png',
+    'picture/anh18.png',
+    'picture/anh19.png',
+    'picture/anh20.png',
+    'picture/anh21.png',
+    'picture/anh22.png',
+]);
+const floatingPhotoLimit = floatingPhotoSources.length ? Math.max(1, Math.min(Number(readData('floatingPhotoLimit', 5)) || 5, floatingPhotoSources.length)) : 0;
+
+let floatingPhotos = [];
+let photoPhysicsFrame;
+
+function getUsedFloatingPhotoSources(exceptPhoto = null) {
+    return new Set(floatingPhotos.filter(photo => photo !== exceptPhoto).map(photo => photo.src));
+}
+
+function pickFloatingPhotoSource(exceptPhoto = null) {
+    const usedSources = getUsedFloatingPhotoSources(exceptPhoto);
+    const freshSources = floatingPhotoSources.filter(src => !usedSources.has(src) && src !== exceptPhoto?.src);
+    const fallbackSources = floatingPhotoSources.filter(src => !usedSources.has(src));
+    const pool = freshSources.length ? freshSources : fallbackSources;
+    return pool[Math.floor(Math.random() * pool.length)] || exceptPhoto?.src || floatingPhotoSources[0];
+}
+
+function resetFloatingPhoto(photo, src, startInside = false) {
+    const edge = Math.floor(Math.random() * 4);
+    const margin = 90;
+    const width = photo.el.offsetWidth || 120;
+    const height = photo.el.offsetHeight || 100;
+    const speed = Math.random() * 1.8 + 1.2;
+    let x, y, vx, vy;
+
+    if (startInside) {
+        x = Math.random() * Math.max(window.innerWidth - width, 1);
+        y = Math.random() * Math.max(window.innerHeight - height, 1);
+        const angle = Math.random() * Math.PI * 2;
+        vx = Math.cos(angle) * speed;
+        vy = Math.sin(angle) * speed;
+    } else if (edge === 0) {
+        x = Math.random() * window.innerWidth;
+        y = -height - margin;
+        vx = (Math.random() - 0.5) * speed;
+        vy = speed;
+    } else if (edge === 1) {
+        x = window.innerWidth + margin;
+        y = Math.random() * window.innerHeight;
+        vx = -speed;
+        vy = (Math.random() - 0.5) * speed;
+    } else if (edge === 2) {
+        x = Math.random() * window.innerWidth;
+        y = window.innerHeight + margin;
+        vx = (Math.random() - 0.5) * speed;
+        vy = -speed;
+    } else {
+        x = -width - margin;
+        y = Math.random() * window.innerHeight;
+        vx = speed;
+        vy = (Math.random() - 0.5) * speed;
+    }
+
+    if (Math.abs(vx) < 0.45) vx = vx < 0 ? -0.45 : 0.45;
+    if (Math.abs(vy) < 0.45) vy = vy < 0 ? -0.45 : 0.45;
+
+    photo.src = src;
+    photo.x = x;
+    photo.y = y;
+    photo.vx = vx;
+    photo.vy = vy;
+    photo.rot = Math.random() * 360;
+    photo.vrot = (Math.random() - 0.5) * 1.2;
+    photo.el.src = src;
+    photo.el.style.left = `${photo.x}px`;
+    photo.el.style.top = `${photo.y}px`;
+    photo.el.style.transform = `rotate(${photo.rot}deg)`;
+}
+
+function initFloatingPhotos() {
+    if (!isEffectEnabled('floatingPhotos')) return;
+    if (floatingPhotos.length > 0) return; 
+    if (floatingPhotoLimit === 0) return;
+    
+    for (let i = 0; i < floatingPhotoLimit; i++) {
+        const img = document.createElement('img');
+        img.className = 'floating-photo';
+        const pObj = { el: img, src: '', x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0, isZoomed: false, saved: null };
+
+        img.onclick = (e) => {
+            e.stopPropagation();
+            togglePhotoZoom(pObj);
+        };
+
+        document.body.appendChild(img);
+        floatingPhotos.push(pObj);
+        resetFloatingPhoto(pObj, pickFloatingPhotoSource(pObj), true);
+    }
+    photoPhysicsFrame = requestAnimationFrame(updateFloatingPhotos);
+}
+
+function updateFloatingPhotos() {
+    if (!isEffectEnabled('floatingPhotos')) {
+        removeFloatingPhotos();
+        return;
+    }
+    floatingPhotos.forEach(p => {
+        if (p.isZoomed) return;
+        
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+
+        const w = p.el.offsetWidth || 100;
+        const h = p.el.offsetHeight || 100;
+
+        if (
+            p.x > window.innerWidth + 120 ||
+            p.x + w < -120 ||
+            p.y > window.innerHeight + 120 ||
+            p.y + h < -120
+        ) {
+            resetFloatingPhoto(p, pickFloatingPhotoSource(p));
+            return;
+        }
+
+        p.el.style.left = p.x + 'px';
+        p.el.style.top = p.y + 'px';
+        p.el.style.transform = `rotate(${p.rot}deg)`;
+    });
+    photoPhysicsFrame = requestAnimationFrame(updateFloatingPhotos);
+}
+
+function removeFloatingPhotos() {
+    cancelAnimationFrame(photoPhysicsFrame);
+    floatingPhotos.forEach(p => p.el.remove());
+    floatingPhotos = [];
+    const overlay = document.getElementById('photo-zoom-overlay');
+    if(overlay) overlay.classList.remove('active');
+}
+
+function togglePhotoZoom(p) {
+    if (!isEffectEnabled('floatingPhotos')) return;
+    const overlay = document.getElementById('photo-zoom-overlay');
+    if (!p.isZoomed) {
+        closeAllPhotoZooms(); 
+        p.isZoomed = true;
+        overlay.classList.add('active');
+        
+        p.saved = { left: p.el.style.left, top: p.el.style.top, transform: p.el.style.transform };
+        p.el.classList.add('zoomed');
+        
+        setTimeout(() => {
+            // Tính toán tự động tỷ lệ phóng to sao cho vừa khít 85% màn hình (không bị lố)
+            const w = p.el.offsetWidth;
+            const h = p.el.offsetHeight;
+            const scaleX = (window.innerWidth * 0.85) / w;
+            const scaleY = (window.innerHeight * 0.85) / h;
+            const scale = Math.min(scaleX, scaleY);
+
+            p.el.style.left = '50%';
+            p.el.style.top = '50%';
+            // Khi zoom lên sẽ xóa góc nghiêng (rotate) để ảnh thẳng thớm
+            p.el.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        }, 20);
+    } else {
+        overlay.classList.remove('active');
+        p.el.style.left = p.saved.left;
+        p.el.style.top = p.saved.top;
+        p.el.style.transform = p.saved.transform;
+        
+        setTimeout(() => {
+            p.el.classList.remove('zoomed');
+            p.isZoomed = false;
+        }, 500); 
+    }
+}
+
+function closeAllPhotoZooms() {
+    floatingPhotos.forEach(p => { if (p.isZoomed) togglePhotoZoom(p); });
+}
+// ============================================================
+// TYPING VÀ MỞ ZOOM AVATAR
+// ============================================================
+const nameText = readData('profile.name', "Duy Lâm - Dylanz");
+const nameEl = document.getElementById('typing-name');
+let typingStarted = false;
+
+function typeWriter(text, element, speed) {
+    if (typingStarted) return;
+    typingStarted = true;
+    if (!isEffectEnabled('typing')) {
+        element.textContent = text;
+        return;
+    }
+    let i = 0, deleting = false;
+    const cur = '<span class="typing-cursor">|</span>';
+
+    function tick() {
+        if (!isEffectEnabled('typing')) {
+            element.textContent = text;
+            return;
+        }
+        if (!deleting) {
+            element.innerHTML = text.substring(0, i) + cur;
+            if (i < text.length) {
+                i++;
+                setTimeout(tick, speed);
+            } else {
+                setTimeout(() => { deleting = true; tick(); }, 4000);
+            }
+        } else {
+            element.innerHTML = text.substring(0, i) + cur;
+            if (i > 0) {
+                i--;
+                setTimeout(tick, speed * 0.45);
+            } else {
+                deleting = false;
+                setTimeout(tick, 500);
+            }
+        }
+    }
+    tick();
+}
+
+function revealText(event) {
+    event.stopPropagation();
+    const textEl = document.getElementById('intro-text');
+    if (!textEl.classList.contains('revealed')) {
+        createParticles(event.clientX, event.clientY);
+        createParticles(event.clientX + 30, event.clientY - 30);
+        textEl.classList.add('revealed');
+    }
+}
+
+// Logic Mở Zoom Update: thêm init ảnh trôi nổi
+function openZoom(event) { 
+    event.stopPropagation(); 
+    document.getElementById('zoom-overlay').classList.add('active'); 
+    document.getElementById('zoom-clone').classList.add('active'); 
+    document.getElementById('zoom-bio').classList.add('active'); 
+}
+
+// Logic Đóng Zoom Update: đóng luôn ảnh trôi nổi
+function closeZoom() { 
+    document.getElementById('zoom-overlay').classList.remove('active'); 
+    document.getElementById('zoom-clone').classList.remove('active'); 
+    document.getElementById('zoom-bio').classList.remove('active'); 
+}
+
+// ============================================================
+// MUSIC PLAYER
+// ============================================================
+const songs = readArray('songs', [
+    { name: "Đường tôi chở em về - Bùi Trường Linh",  src: "music/music.mp3",  img: "musicpt/musicpt.png"  },
+    { name: "Tiny love - Thịnh Suy",                  src: "music/music2.mp3", img: "musicpt/musicpt2.png" },
+    { name: "3107 - W/n ft. Nâu, Duongg",             src: "music/music3.mp3", img: "musicpt/musicpt3.png" },
+    { name: "So Well (Ver mới) - Ân Ngờ",             src: "music/music4.mp3", img: "musicpt/musicpt4.png" },
+    { name: "Váy hoa nhí - Minh Châu",                src: "music/music5.mp3", img: "musicpt/musicpt5.png" },
+]);
+
+let index = 0, isLooping = false;
+const audio = document.getElementById('audio');
+const playBtn = document.getElementById('play'), nextBtn = document.getElementById('next');
+const prevBtn = document.getElementById('prev'), loopBtn = document.getElementById('loop');
+const overlay = document.getElementById('overlay'), card = document.getElementById('profile-card');
+const diskImg = document.getElementById('disk-img');
+const playlistPopover = document.getElementById('playlist-popover');
+const playlistList = document.getElementById('playlist-list');
+const playlistClose = document.getElementById('playlist-close');
+const progFill = document.getElementById('prog-fill'), songNameContainer = document.getElementById('song-name-container');
+
+const audioPool = new Array(songs.length).fill(null);
+let currentAudio = null;
+
+function handleAudioEnded() {
+    if (!isLooping) {
+        index = (index + 1) % songs.length;
+        load(index);
+        safePlay();
+    }
+}
+
+function getAudio(i) {
+    if (!audioPool[i]) {
+        const a = new Audio();
+        a.preload = 'none';
+        a.loop = isLooping;
+        a.addEventListener('ended', handleAudioEnded);
+        audioPool[i] = a;
+    }
+
+    if (!audioPool[i].src) audioPool[i].src = songs[i].src;
+    return audioPool[i];
+}
+
+function updatePlaylistActive() { if (!playlistList) return; playlistList.querySelectorAll('.playlist-item').forEach((btn, i) => { btn.classList.toggle('active', i === index); }); }
+function renderPlaylist() { if (!playlistList) return; playlistList.innerHTML = songs.map((song, i) => ` <button class="playlist-item hover-target ${i === index ? 'active' : ''}" type="button" data-index="${i}"> <img class="playlist-thumb" src="${song.img}" alt="Ảnh bài ${i + 1}"> <span class="playlist-meta"> <span class="playlist-song-name">${song.name}</span> <span class="playlist-song-sub">Track ${String(i + 1).padStart(2, '0')}</span> </span> <i class="fa-solid fa-play playlist-now"></i> </button> `).join(''); }
+function togglePlaylist(forceState) { if (!playlistPopover) return; const shouldOpen = typeof forceState === 'boolean' ? forceState : !playlistPopover.classList.contains('open'); playlistPopover.classList.toggle('open', shouldOpen); diskImg.classList.toggle('playlist-open', shouldOpen); }
+renderPlaylist();
+
+function load(i) {
+    diskImg.style.transition = 'opacity 0.25s ease, transform 0.25s ease'; diskImg.style.opacity = '0'; diskImg.style.transform = 'scale(0.85) rotate(-10deg)';
+    const prev = currentAudio;
+    currentAudio = getAudio(i);
+    currentAudio.loop = isLooping;
+    try { currentAudio.currentTime = 0; } catch (error) {}
+    if (prev && prev !== currentAudio) {
+        prev.pause();
+        try { prev.currentTime = 0; } catch (error) {}
+    }
+    setTimeout(() => { diskImg.src = songs[i].img; diskImg.style.opacity = '1'; diskImg.style.transform = ''; diskImg.style.transition = ''; }, 260);
+    songNameContainer.style.transition = 'opacity 0.2s ease, transform 0.2s ease'; songNameContainer.style.opacity = '0'; songNameContainer.style.transform = 'translateX(-12px)';
+    setTimeout(() => {
+        const name = songs[i].name; songNameContainer.innerHTML = name.length > 15 ? `<span class="song-title scrolling-text">${name}</span>` : `<span class="song-title">${name}</span>`;
+        songNameContainer.style.transform = 'translateX(12px)'; setTimeout(() => { songNameContainer.style.transition = 'opacity 0.25s ease, transform 0.25s cubic-bezier(0.34,1.56,0.64,1)'; songNameContainer.style.opacity = '1'; songNameContainer.style.transform = 'translateX(0)'; }, 20);
+    }, 220);
+    updatePlaylistActive();
+}
+
+function setPlaying(playing) { if (playing) { playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>'; diskImg.classList.add('playing'); } else { playBtn.innerHTML = '<i class="fa-solid fa-play"></i>'; diskImg.classList.remove('playing'); } }
+function safePlay() {
+    if (!currentAudio) load(index);
+    if (!currentAudio) return;
+    currentAudio.preload = 'auto';
+    diskImg.style.opacity = '0.75';
+    currentAudio.play()
+        .then(() => {
+            diskImg.style.opacity = '1';
+            setPlaying(true);
+        })
+        .catch(() => {
+            diskImg.style.opacity = '1';
+            setPlaying(false);
+        });
+}
+
+let hasEnteredProfile = false;
+overlay.addEventListener('click', () => {
+    if (hasEnteredProfile) return; hasEnteredProfile = true; overlay.style.pointerEvents = 'none'; overlay.style.opacity = 0;
+    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
+});
+
+playBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!currentAudio || currentAudio.paused) safePlay(); else { currentAudio.pause(); setPlaying(false); } });
+nextBtn.addEventListener('click', (e) => { e.stopPropagation(); index = (index + 1) % songs.length; load(index); safePlay(); });
+prevBtn.addEventListener('click', (e) => { e.stopPropagation(); index = (index - 1 + songs.length) % songs.length; load(index); safePlay(); });
+loopBtn.addEventListener('click', (e) => { e.stopPropagation(); isLooping = !isLooping; audioPool.filter(Boolean).forEach(a => a.loop = isLooping); if (currentAudio) currentAudio.loop = isLooping; loopBtn.classList.toggle('active-loop'); });
+diskImg.addEventListener('click', (e) => { e.stopPropagation(); togglePlaylist(); });
+playlistClose.addEventListener('click', (e) => { e.stopPropagation(); togglePlaylist(false); });
+playlistList.addEventListener('click', (e) => { e.stopPropagation(); const item = e.target.closest('.playlist-item'); if (!item) return; index = Number(item.dataset.index); load(index); safePlay(); togglePlaylist(false); });
+document.addEventListener('click', (e) => { if (!playlistPopover || !playlistPopover.classList.contains('open')) return; if (e.target === playlistPopover || !e.target.closest('.playlist-box')) { togglePlaylist(false); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') togglePlaylist(false); });
+
+function fmtTime(s) { if (isNaN(s)) return '0:00'; return Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0'); }
+
+let lastProgress = -1;
+function updateProgress() {
+    if (currentAudio && currentAudio.duration) {
+        const pct = Math.round(currentAudio.currentTime / currentAudio.duration * 1000) / 10;
+        if (pct !== lastProgress) { lastProgress = pct; progFill.style.width = pct + '%'; document.getElementById('time-cur').textContent = fmtTime(currentAudio.currentTime); document.getElementById('time-dur').textContent = fmtTime(currentAudio.duration); }
+    }
+    requestAnimationFrame(updateProgress);
+}
+requestAnimationFrame(updateProgress);
+
+const progBar = document.getElementById('prog-bar');
+progBar.addEventListener('click', (e) => { e.stopPropagation(); const rect = progBar.getBoundingClientRect(); if (currentAudio && currentAudio.duration) currentAudio.currentTime = ((e.clientX - rect.left) / rect.width) * currentAudio.duration; });
+
+// ============================================================
+// TOUCH INTERACTIONS FOR MOBILE
+// ============================================================
+(function initTouchInteractions() {
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    if (!isTouchDevice) return;
+    let bgRevealTimeout = null; let btnTouchTimeout = null;
+    document.addEventListener('touchstart', () => { document.body.classList.add('bg-revealed'); clearTimeout(bgRevealTimeout); }, { passive: true });
+    document.addEventListener('touchend', () => { bgRevealTimeout = setTimeout(() => { document.body.classList.remove('bg-revealed'); }, 3500); }, { passive: true });
+    document.addEventListener('touchmove', () => { clearTimeout(bgRevealTimeout); document.body.classList.add('bg-revealed'); }, { passive: true });
+    const enterBtn = document.querySelector('.enter-btn-new');
+    if (enterBtn) { enterBtn.addEventListener('touchstart', () => { document.body.classList.add('btn-touched'); clearTimeout(btnTouchTimeout); }, { passive: true }); enterBtn.addEventListener('touchend', () => { btnTouchTimeout = setTimeout(() => { document.body.classList.remove('btn-touched'); }, 1200); }, { passive: true }); }
+    const avatarWrapper = document.querySelector('.avatar-wrapper');
+    if (avatarWrapper) { avatarWrapper.addEventListener('touchstart', () => { const bubble = avatarWrapper.querySelector('.avatar-hover-bubble'); if (bubble) { bubble.style.opacity = '1'; bubble.style.visibility = 'visible'; bubble.style.transform = 'translateX(-50%) translateY(0)'; setTimeout(() => { bubble.style.opacity = ''; bubble.style.visibility = ''; bubble.style.transform = ''; }, 1800); } }, { passive: true }); }
+    document.querySelectorAll('.socials.example-2 .icon-content').forEach(item => { item.addEventListener('touchstart', () => { const tooltip = item.querySelector('.tooltip'); if (!tooltip) return; document.querySelectorAll('.socials.example-2 .tooltip').forEach(t => { t.style.opacity = ''; t.style.visibility = ''; t.style.bottom = ''; t.style.transform = ''; }); tooltip.style.opacity = '1'; tooltip.style.visibility = 'visible'; tooltip.style.bottom = '-40px'; tooltip.style.transform = 'translateX(-50%) translateY(0)'; setTimeout(() => { tooltip.style.opacity = ''; tooltip.style.visibility = ''; tooltip.style.bottom = ''; tooltip.style.transform = ''; }, 1500); }, { passive: true }); });
+})();
+
+const lc = document.getElementById('lightning-canvas'); const lctx = lc.getContext('2d');
+function resizeLightning() { lc.width = window.innerWidth; lc.height = window.innerHeight; }
+resizeLightning(); window.addEventListener('resize', resizeLightning);
+
+function generateBoltPoints(x1, y1, x2, y2, spread, depth, points) {
+    if (depth <= 0 || spread < 1.5) { points.push([x1, y1, x2, y2, 1]); return; }
+    const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * spread; const my = (y1 + y2) / 2 + (Math.random() - 0.5) * spread * 0.3;
+    generateBoltPoints(x1, y1, mx, my, spread * 0.55, depth - 1, points); generateBoltPoints(mx, my, x2, y2, spread * 0.55, depth - 1, points);
+    if (Math.random() < 0.3) { const bx = mx + (Math.random() - 0.5) * spread * 1.5; const by = my + Math.random() * spread * 1.2; generateBoltPoints(mx, my, bx, by, spread * 0.3, depth - 2, points); }
+}
+
+function drawBoltFromPoints(points, alpha = 1) { lctx.beginPath(); for (const seg of points) { lctx.moveTo(seg[0], seg[1]); lctx.lineTo(seg[2], seg[3]); } lctx.stroke(); }
+
+function flashLightning() {
+    if (!isEffectEnabled('lightning')) { lc.width = lc.width; return; }
+    lc.width = lc.width; 
+    const startX = Math.random() * window.innerWidth * 0.8 + window.innerWidth * 0.1; const startY = 0; const endX = startX + (Math.random() - 0.5) * 500; const endY = Math.random() * window.innerHeight * 0.75 + window.innerHeight * 0.15;
+    const points = []; generateBoltPoints(startX, startY, endX, endY, 220, 6, points);
+    lctx.save(); lctx.strokeStyle = 'rgba(120,180,255,0.08)'; lctx.lineWidth = 28; lctx.shadowColor = 'rgba(120,180,255,0.6)'; lctx.shadowBlur = 40; lctx.globalAlpha = 0.8; drawBoltFromPoints(points);
+    lctx.strokeStyle = 'rgba(160,210,255,0.25)'; lctx.lineWidth = 10; lctx.shadowColor = 'rgba(160,210,255,0.8)'; lctx.shadowBlur = 25; lctx.globalAlpha = 0.9; drawBoltFromPoints(points);
+    lctx.strokeStyle = 'rgba(240,248,255,1)'; lctx.lineWidth = 2.5; lctx.shadowColor = 'rgba(255,255,255,1)'; lctx.shadowBlur = 15; lctx.globalAlpha = 1; drawBoltFromPoints(points); lctx.restore();
+    const bgLayer = document.getElementById('bg-layer'); bgLayer.style.transition = 'none'; bgLayer.style.filter = 'brightness(1.8) blur(0px)'; setTimeout(() => { bgLayer.style.filter = ''; bgLayer.style.transition = 'filter 0.4s ease-out, transform 0.8s ease-out'; }, 60);
+    setTimeout(() => { let op = 1; const fade = setInterval(() => { op -= 0.15; if (op <= 0) { clearInterval(fade); lc.width = lc.width; return; } lc.width = lc.width; lctx.save(); lctx.globalAlpha = op * 0.6; lctx.strokeStyle = 'rgba(240,248,255,0.6)'; lctx.lineWidth = 1.5; lctx.shadowColor = 'rgba(180,220,255,0.8)'; lctx.shadowBlur = 15; drawBoltFromPoints(points); lctx.restore(); }, 30); }, Math.random() * 60 + 50);
+}
+
+function triggerLightning() {
+    if (!isEffectEnabled('lightning')) { setTimeout(triggerLightning, 6000); return; }
+    const flashCount = Math.floor(Math.random() * 2) + 1; let delay = 0; for (let f = 0; f < flashCount; f++) { setTimeout(flashLightning, delay); delay += Math.random() * 150 + 80; } setTimeout(triggerLightning, Math.random() * 11000 + 1000);
+}
+setTimeout(triggerLightning, Math.random() * 3000 + 2000);
+    
+document.querySelectorAll('.glow-letter').forEach(letter => { letter.addEventListener('pointerdown', () => { document.querySelectorAll('.glow-letter').forEach(l => { l.classList.remove('touch-active'); }); letter.classList.add('touch-active'); setTimeout(() => { letter.classList.remove('touch-active'); }, 520); }); });

@@ -5,6 +5,8 @@ const root = process.cwd();
 const publicDir = join(root, "public");
 const staticItems = [
     "index.html",
+    "styles.css",
+    "app.js",
     "profile-data.js",
     "avt.png",
     "background.gif",
