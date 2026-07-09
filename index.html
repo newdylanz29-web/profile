@@ -49,12 +49,22 @@
             transition: opacity 0.8s ease-out, filter 0.8s ease-out, transform 0.8s ease-out;
         }
         #bg-video.active { opacity: 1; }
+        body.fx-light-background-on #bg-layer {
+            filter: brightness(0.72) blur(0px) !important;
+            transform: scale(1) translateZ(0) !important;
+            transition: none !important;
+            will-change: auto !important;
+        }
+        body.fx-light-background-on #bg-video {
+            display: none !important;
+        }
         @media (hover: hover) {
-            body:hover #bg-layer { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
-            body:hover #bg-video { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
+            body:not(.fx-light-background-on):hover #bg-layer { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
+            body:not(.fx-light-background-on):hover #bg-video { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
         }
         /* Touch reveal for mobile */
-        body.bg-revealed #bg-layer, body.bg-revealed #bg-video { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
+        body.bg-revealed:not(.fx-light-background-on) #bg-layer,
+        body.bg-revealed:not(.fx-light-background-on) #bg-video { filter: brightness(0.9) blur(0px); transform: scale(1) translateZ(0); }
         /* Touch "click me" effect on enter button */
         body.btn-touched .enter-uiverse-button::after { content: "Click me..."; top: -135%; transform: translate(-50%, 0); font-size: 22px; color: #ffffff; letter-spacing: 3px; text-shadow: 0 0 10px #fff, 0 0 25px rgba(255,255,255,0.55); }
 
@@ -275,12 +285,12 @@
         }
         .discord-status-dot {
             position: absolute;
-            right: 1px;
-            bottom: 1px;
-            width: 13px;
-            height: 13px;
+            right: -2px;
+            bottom: -2px;
+            width: 18px;
+            height: 18px;
             border-radius: 50%;
-            border: 2px solid rgba(12,12,14,0.95);
+            border: 3px solid rgba(12,12,14,0.96);
             background: #747f8d;
         }
         .discord-status-dot.online { background: #23a55a; }
@@ -294,12 +304,34 @@
             left: 50%;
             top: 50%;
             transform: translate(-50%, -50%);
-            width: 7px;
-            height: 2px;
+            width: 8px;
+            height: 3px;
             border-radius: 999px;
             background: #fff;
         }
         .discord-status-dot.dnd::after { display: block; }
+        .discord-status-dot.idle::after {
+            display: block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: rgba(12,12,14,0.96);
+            transform: translate(-18%, -62%);
+        }
+        .discord-status-dot.mobile {
+            width: 16px;
+            height: 23px;
+            border-radius: 5px;
+            background: #23a55a;
+        }
+        .discord-status-dot.mobile::after {
+            display: block;
+            width: 5px;
+            height: 2px;
+            border-radius: 999px;
+            background: rgba(12,12,14,0.96);
+            transform: translate(-50%, 6px);
+        }
         .discord-body { min-width: 0; flex: 1; }
         .discord-topline {
             display: flex;
@@ -336,7 +368,6 @@
             object-fit: contain;
         }
         .discord-username,
-        .discord-status-text,
         .discord-activity {
             margin-top: 3px;
             color: rgba(255,255,255,0.62);
@@ -346,7 +377,32 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .discord-activity { color: rgba(255,255,255,0.78); }
+        .discord-status-text { display: none; }
+        .discord-activity {
+            display: grid;
+            gap: 2px;
+            margin-top: 4px;
+            color: rgba(255,255,255,0.78);
+            white-space: normal;
+            overflow: visible;
+        }
+        .discord-activity-name {
+            color: rgba(255,255,255,0.94);
+            font-weight: 900;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .discord-activity-line {
+            color: rgba(255,255,255,0.68);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .discord-activity-time {
+            color: #39e68c;
+            font-weight: 850;
+        }
         .discord-badges {
             display: flex;
             flex-wrap: wrap;
@@ -422,10 +478,7 @@
             font-size: 1.08rem;
             line-height: 1.12;
         }
-        .discord-status-text {
-            color: #39e68c;
-            font-weight: 800;
-        }
+        .discord-status-text { display: none !important; }
         .discord-badges {
             gap: 6px;
             margin-top: 6px;
@@ -630,11 +683,54 @@
         .secret-cancel-btn { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.72); border: 1px solid rgba(255,255,255,0.14); }
         .secret-cancel-btn:hover { color: #fff; background: rgba(255,255,255,0.16); transform: translateY(-2px); }
 
-        #secret-album { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 20001; padding: 20px; overflow-y: auto; }
-        .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-width: 1000px; margin: 0 auto; padding-top: 50px; }
-        .album-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 8px; border: 1px solid #333; transition: 0.3s; cursor: pointer !important; }
-        .album-img:hover { transform: scale(1.02); border-color: #fff; }
-        .album-back { position: fixed; top: 20px; left: 20px; color: #fff; font-size: 1.5rem; cursor: pointer !important; z-index: 20002; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 50%; }
+        #secret-album {
+            display: none; position: fixed; inset: 0; z-index: 25020; align-items: center; justify-content: center;
+            padding: 28px 18px; background: rgba(0,0,0,0.78); backdrop-filter: blur(14px) saturate(1.08);
+            -webkit-backdrop-filter: blur(14px) saturate(1.08);
+        }
+        #secret-album.open { display: flex; animation: albumFadeIn 0.22s ease both; }
+        .album-shell {
+            position: relative; width: min(760px, 96vw); min-height: min(620px, 88vh);
+            display: flex; align-items: center; justify-content: center; perspective: 1300px;
+        }
+        .album-card {
+            position: relative; max-width: min(620px, 78vw); max-height: min(72vh, 620px); padding: 12px;
+            border-radius: 18px; background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.045));
+            border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 26px 68px rgba(0,0,0,0.56), inset 0 0 0 1px rgba(255,255,255,0.06);
+            transform-style: preserve-3d; transition: transform 0.32s ease, box-shadow 0.32s ease;
+        }
+        .album-card.flipping-next { animation: albumSwapNext 0.34s cubic-bezier(0.16,1,0.3,1) both; }
+        .album-card.flipping-prev { animation: albumSwapPrev 0.34s cubic-bezier(0.16,1,0.3,1) both; }
+        .album-card-img {
+            display: block; width: auto; height: auto; max-width: calc(min(620px, 78vw) - 24px); max-height: calc(min(72vh, 620px) - 24px);
+            object-fit: contain; border-radius: 12px; background: rgba(255,255,255,0.05); user-select: none;
+        }
+        .album-nav,
+        .album-close {
+            position: absolute; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.18);
+            color: #fff; background: rgba(16,16,18,0.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 14px 34px rgba(0,0,0,0.36); cursor: pointer !important; transition: transform 0.22s ease, background 0.22s ease;
+        }
+        .album-nav { top: 50%; width: 44px; height: 44px; border-radius: 50%; transform: translateY(-50%); }
+        .album-nav:hover { background: rgba(255,255,255,0.16); transform: translateY(-50%) scale(1.08); }
+        .album-prev { left: 0; }
+        .album-next { right: 0; }
+        .album-close { right: 0; top: 0; width: 42px; height: 42px; border-radius: 50%; }
+        .album-close:hover { background: rgba(255,255,255,0.16); transform: rotate(90deg) scale(1.06); }
+        .album-counter {
+            position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+            padding: 8px 12px; border-radius: 999px; color: rgba(255,255,255,0.84); background: rgba(0,0,0,0.42);
+            border: 1px solid rgba(255,255,255,0.14); font-size: 0.78rem; font-weight: 850; letter-spacing: 0.5px;
+        }
+        @keyframes albumFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes albumSwapNext {
+            0% { transform: translateX(18px) rotateZ(1.8deg) scale(0.975); opacity: 0.42; filter: blur(3px); }
+            100% { transform: translateX(0) rotateZ(0deg) scale(1); opacity: 1; filter: blur(0); }
+        }
+        @keyframes albumSwapPrev {
+            0% { transform: translateX(-18px) rotateZ(-1.8deg) scale(0.975); opacity: 0.42; filter: blur(3px); }
+            100% { transform: translateX(0) rotateZ(0deg) scale(1); opacity: 1; filter: blur(0); }
+        }
 
         /* --- ONEKO PIXEL PET --- */
         :root { --oneko-size: 32px; --oneko-scale: 1.35; --oneko-speed: 10; --oneko-stop-distance: 48; --oneko-bubble-time: 2600ms; }
@@ -932,7 +1028,12 @@
             .playlist-box { max-height: min(58vh, 430px); border-radius: 22px; }
             .playlist-list { max-height: calc(min(58vh, 430px) - 70px); }
             .playlist-item:hover, .playlist-item.active { transform: translateY(-2px) scale(1.01); }
-            .album-grid { grid-template-columns: repeat(2, 1fr); }
+            .album-shell { min-height: 520px; }
+            .album-card { max-width: min(360px, 82vw); padding: 9px; }
+            .album-card-img { max-width: calc(min(360px, 82vw) - 18px); max-height: 62vh; }
+            .album-prev { left: 2px; }
+            .album-next { right: 2px; }
+            .album-close { right: 2px; top: 2px; }
             .secret-box { padding: 30px 20px; }
             .dynamic-grid { grid-template-columns: 1fr; }
             .effects-settings-list { grid-template-columns: 1fr; }
@@ -1011,44 +1112,92 @@
         body > .socials.example-2 .icon-content a i {
             font-size: 1.08rem !important;
         }
-        body > #secret-btn-trigger {
+        #corner-action-dock {
             position: fixed !important;
-            top: auto !important;
-            right: 74px !important;
+            right: 18px !important;
             bottom: 18px !important;
             z-index: 30000 !important;
+            display: flex !important;
+            flex-direction: row-reverse !important;
+            align-items: center !important;
+            gap: 8px !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity 0.28s ease !important;
+        }
+        body.profile-ready > #corner-action-dock {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        #corner-action-dock > button {
+            position: relative !important;
+            top: auto !important;
+            right: auto !important;
+            bottom: auto !important;
+            left: auto !important;
+            z-index: auto !important;
             width: 46px !important;
             height: 46px !important;
+            min-width: 46px !important;
             margin: 0 !important;
             padding: 0 !important;
             border-radius: 999px !important;
             justify-content: flex-start !important;
-            opacity: 0 !important;
-            pointer-events: none !important;
-            transition: width 0.28s ease, opacity 0.28s ease, transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease !important;
-        }
-        body.profile-ready > #secret-btn-trigger {
+            overflow: hidden !important;
             opacity: 1 !important;
             pointer-events: auto !important;
+            transition: width 0.28s cubic-bezier(0.16,1,0.3,1), transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease !important;
         }
-        body > #secret-btn-trigger:hover {
-            width: 176px !important;
-            padding-right: 14px !important;
+        #corner-action-dock > button:hover {
+            width: 154px !important;
+            padding-right: 13px !important;
+            transform: translateY(-3px) !important;
         }
-        body > #secret-btn-trigger .secret-logo {
+        #corner-action-dock > #secret-btn-trigger:hover { width: 176px !important; }
+        #corner-action-dock .secret-logo,
+        #corner-action-dock .album-logo,
+        #corner-action-dock > #dynamic-edit-toggle > i {
+            flex: 0 0 46px !important;
             width: 46px !important;
             height: 46px !important;
             margin: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            transition: transform 0.25s ease, text-shadow 0.25s ease !important;
         }
-        body > #secret-btn-trigger .button-text {
+        #corner-action-dock > button:hover .secret-logo { transform: rotate(15deg) scale(1.12) !important; }
+        #corner-action-dock > #album-btn-trigger:hover .album-logo { transform: rotate(-10deg) scale(1.12) !important; }
+        #corner-action-dock > #dynamic-edit-toggle:hover > i { transform: rotate(42deg) scale(1.1) !important; }
+        #corner-action-dock .button-text,
+        #corner-action-dock .settings-label {
             width: 0 !important;
             opacity: 0 !important;
             overflow: hidden !important;
             white-space: nowrap !important;
+            color: rgba(255,255,255,0.92) !important;
+            font-size: 0.78rem !important;
+            font-weight: 900 !important;
+            transition: width 0.24s ease, opacity 0.18s ease !important;
         }
-        body > #secret-btn-trigger:hover .button-text {
-            width: 116px !important;
+        #corner-action-dock > button:hover .button-text,
+        #corner-action-dock > button:hover .settings-label {
+            width: 94px !important;
             opacity: 1 !important;
+        }
+        #corner-action-dock > #secret-btn-trigger:hover .button-text { width: 116px !important; }
+        #album-btn-trigger {
+            border: 1px solid rgba(255,255,255,0.22);
+            color: #fff;
+            background: rgba(15,15,15,0.58);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 14px 34px rgba(0,0,0,0.42);
+            cursor: pointer !important;
+        }
+        #album-btn-trigger:hover {
+            background: rgba(255,255,255,0.14);
+            box-shadow: 0 18px 42px rgba(0,0,0,0.52), 0 0 24px rgba(255,255,255,0.15);
         }
         .discord-strip.needs-connect,
         .discord-strip.error {
@@ -1093,6 +1242,7 @@
 
     <button class="dynamic-edit-toggle hover-target" type="button" id="dynamic-edit-toggle" aria-label="Cài đặt hiệu ứng">
         <i class="fa-solid fa-gear"></i>
+        <span class="settings-label">Cài đặt</span>
     </button>
 
     <div class="dynamic-panel" id="dynamic-panel" aria-hidden="true">
@@ -1149,9 +1299,22 @@
         </div>
     </div>
 
-    <div id="secret-album">
-        <div class="album-back hover-target" onclick="closeAlbum()"><i class="fa-solid fa-arrow-left"></i></div>
-        <div class="album-grid" id="album-content"></div>
+    <div id="secret-album" aria-hidden="true">
+        <div class="album-shell">
+            <button class="album-close hover-target" type="button" id="album-close" aria-label="Đóng album">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <button class="album-nav album-prev hover-target" type="button" id="album-prev" aria-label="Ảnh trước">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="album-card" id="album-card">
+                <img class="album-card-img" id="album-card-img" alt="Album photo">
+            </div>
+            <button class="album-nav album-next hover-target" type="button" id="album-next" aria-label="Ảnh sau">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <div class="album-counter" id="album-counter">1 / 1</div>
+        </div>
     </div>
 
     <div class="secret-letter-stage" id="secret-letter-stage" aria-hidden="true">
@@ -1292,7 +1455,6 @@
                     <span class="discord-guild-tag" id="discord-guild-tag"></span>
                 </div>
                 <div class="discord-username" id="discord-username">Loading Discord...</div>
-                <div class="discord-status-text" id="discord-status-text">Status: waiting</div>
                 <div class="discord-activity" id="discord-activity">RPC: waiting</div>
                 <div class="discord-badges" id="discord-badges"></div>
             </div>
@@ -1307,6 +1469,13 @@
                 <span>Restricted</span>
                 <span>Area</span>
             </div>
+        </button>
+
+        <button id="album-btn-trigger" class="hover-target" type="button" onclick="openAlbum()" aria-label="Xem album">
+            <span class="album-logo">
+                <i class="fa-solid fa-images"></i>
+            </span>
+            <span class="button-text">Xem album</span>
         </button>
 
         <div class="player-area">
@@ -1356,7 +1525,7 @@
         <span id="like-count">--</span>
     </button>
 
-    <script src="profile-data.js?v=20260708-link-letter-badges"></script>
+    <script src="profile-data.js?v=20260709-activity-bg-album"></script>
     <script>
         document.onkeydown = function(e) {
             if(e.keyCode == 123) { return false; } 
@@ -1504,10 +1673,18 @@
 
         function relocateFloatingUi() {
             const secretButton = document.getElementById('secret-btn-trigger');
+            const albumButton = document.getElementById('album-btn-trigger');
+            const settingsButton = document.getElementById('dynamic-edit-toggle');
             const socials = document.querySelector('.socials.example-2');
-            if (secretButton && secretButton.parentElement !== document.body) {
-                document.body.appendChild(secretButton);
+            let dock = document.getElementById('corner-action-dock');
+            if (!dock) {
+                dock = document.createElement('div');
+                dock.id = 'corner-action-dock';
+                document.body.appendChild(dock);
             }
+            [settingsButton, secretButton, albumButton].forEach(button => {
+                if (button && button.parentElement !== dock) dock.appendChild(button);
+            });
             if (socials && socials.parentElement !== document.body) {
                 document.body.appendChild(socials);
             }
@@ -1521,6 +1698,8 @@
         };
 
         let discordRefreshTimer = null;
+        let discordActivityTimer = null;
+        let currentDiscordActivityStart = 0;
 
         function setDiscordState(state) {
             const strip = document.getElementById('discord-strip');
@@ -1533,23 +1712,110 @@
             const dot = document.getElementById('discord-status-dot');
             const safeStatus = ['online', 'idle', 'dnd', 'offline'].includes(status) ? status : 'offline';
             if (!dot) return;
-            dot.classList.remove('online', 'idle', 'dnd', 'offline');
+            dot.classList.remove('online', 'idle', 'dnd', 'offline', 'mobile');
             dot.classList.add(safeStatus);
         }
 
-        function describeDiscordActivity(presence) {
+        function getActivityStartMs(activity) {
+            const value = activity?.timestamps?.start || activity?.timestamps?.startTime || activity?.start || activity?.created_at;
+            const numeric = Number(value || 0);
+            if (!Number.isFinite(numeric) || numeric <= 0) return 0;
+            return numeric < 1000000000000 ? numeric * 1000 : numeric;
+        }
+
+        function formatElapsed(ms) {
+            if (!ms) return '';
+            const total = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+            const hours = Math.floor(total / 3600);
+            const minutes = Math.floor((total % 3600) / 60);
+            const seconds = total % 60;
+            if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            return `${minutes}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function pickDiscordActivity(presence) {
+            const activities = Array.isArray(presence?.activities) ? presence.activities : [];
             const spotify = presence?.spotify;
             if (spotify?.song) {
-                const artist = spotify.artist ? ` - ${spotify.artist}` : '';
-                return `Spotify: ${spotify.song}${artist}`;
+                return {
+                    source: 'spotify',
+                    label: 'Listening to Spotify',
+                    name: spotify.song,
+                    details: spotify.artist || '',
+                    state: spotify.album || '',
+                    start: getActivityStartMs({ timestamps: spotify.timestamps })
+                };
             }
 
-            const activities = Array.isArray(presence?.activities) ? presence.activities : [];
-            const activity = activities.find(item => item.type === 0 || item.type === 2 || item.type === 3) || activities[0];
-            if (!activity) return 'RPC: not active';
+            const priority = [0, 2, 3, 5, 1, 4];
+            const usable = activities.filter(item => item && item.name && item.name !== 'Custom Status');
+            const rank = (type) => {
+                const index = priority.indexOf(type);
+                return index === -1 ? 99 : index;
+            };
+            const activity = usable.sort((a, b) => rank(a.type) - rank(b.type))[0];
+            if (!activity) return null;
 
-            const details = [activity.details, activity.state].filter(Boolean).join(' - ');
-            return details ? `RPC: ${activity.name} - ${details}` : `RPC: ${activity.name || 'active'}`;
+            const labels = {
+                0: 'Playing',
+                1: 'Streaming',
+                2: 'Listening to',
+                3: 'Watching',
+                4: 'Custom Status',
+                5: 'Competing in'
+            };
+            return {
+                source: 'activity',
+                label: labels[activity.type] || 'Active in',
+                name: activity.name || 'Activity',
+                details: activity.details || '',
+                state: activity.state || '',
+                start: getActivityStartMs(activity)
+            };
+        }
+
+        function updateDiscordActivityClock() {
+            const time = document.getElementById('discord-activity-time');
+            if (!time) return;
+            const elapsed = formatElapsed(currentDiscordActivityStart);
+            time.textContent = elapsed ? `Elapsed ${elapsed}` : '';
+            time.hidden = !elapsed;
+        }
+
+        function renderDiscordActivity(presence) {
+            const container = document.getElementById('discord-activity');
+            if (!container) return;
+            container.replaceChildren();
+            const activity = pickDiscordActivity(presence);
+            currentDiscordActivityStart = Number(activity?.start || 0);
+            clearInterval(discordActivityTimer);
+
+            if (!activity) {
+                const line = document.createElement('div');
+                line.className = 'discord-activity-line';
+                line.textContent = 'No activity';
+                container.appendChild(line);
+                return;
+            }
+
+            const name = document.createElement('div');
+            name.className = 'discord-activity-name';
+            name.textContent = `${activity.label} ${activity.name}`;
+            container.appendChild(name);
+
+            [activity.details, activity.state].filter(Boolean).forEach(text => {
+                const line = document.createElement('div');
+                line.className = 'discord-activity-line';
+                line.textContent = text;
+                container.appendChild(line);
+            });
+
+            const time = document.createElement('div');
+            time.className = 'discord-activity-time';
+            time.id = 'discord-activity-time';
+            container.appendChild(time);
+            updateDiscordActivityClock();
+            if (currentDiscordActivityStart) discordActivityTimer = setInterval(updateDiscordActivityClock, 1000);
         }
 
         function renderDiscordBadges(badges) {
@@ -1622,9 +1888,12 @@
 
             setText('#discord-name', displayName);
             setText('#discord-username', username);
-            setText('#discord-status-text', `Status: ${discordStatusLabels[status] || 'Offline'}`);
-            setText('#discord-activity', describeDiscordActivity(presence));
+            renderDiscordActivity(presence);
             setDiscordStatusDot(status);
+            if (presence?.activeOnMobile && status !== 'offline') {
+                const dot = document.getElementById('discord-status-dot');
+                dot?.classList.add('mobile');
+            }
             renderDiscordBadges(user.badges);
 
             const tag = document.getElementById('discord-guild-tag');
@@ -1653,8 +1922,8 @@
             const decoration = document.getElementById('discord-decoration');
             setText('#discord-name', 'Discord');
             setText('#discord-username', message || 'Connect Discord to sync profile');
-            setText('#discord-status-text', 'Status: waiting');
-            setText('#discord-activity', 'RPC: waiting');
+            renderDiscordActivity(null);
+            clearInterval(discordActivityTimer);
             setDiscordStatusDot('offline');
             renderDiscordBadges([]);
 
@@ -1726,17 +1995,29 @@
         }
 
         let activateAnimatedBackground = () => {};
+        let currentBackgroundMediaConfig = null;
+
+        function isLightBackgroundMode() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('holyfox-effect-settings-v1') || '{}');
+                return saved?.lightBackground === true;
+            } catch {
+                return false;
+            }
+        }
 
         function setupBackgroundMedia({ background, backgroundOptimized, backgroundPoster, backgroundVideo }) {
             const bgLayer = document.getElementById('bg-layer');
             const bgVideo = document.getElementById('bg-video');
             if (!bgLayer) return;
+            currentBackgroundMediaConfig = { background, backgroundOptimized, backgroundPoster, backgroundVideo };
 
             const poster = backgroundPoster || background || 'background.gif';
-            const animated = backgroundOptimized || background || 'background.gif';
+            const animated = background || backgroundOptimized || 'background.gif';
             const saveData = navigator.connection && navigator.connection.saveData;
             const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const mobileViewport = window.innerWidth < 768;
+            const lightBackground = isLightBackgroundMode();
             let activated = false;
 
             bgLayer.style.backgroundImage = `url('${poster}')`;
@@ -1747,7 +2028,7 @@
             }
 
             activateAnimatedBackground = () => {
-                if (activated || saveData || reducedMotion || mobileViewport) return;
+                if (activated || lightBackground || saveData || reducedMotion || mobileViewport) return;
                 activated = true;
 
                 if (backgroundVideo && bgVideo) {
@@ -1912,7 +2193,7 @@
             lightning: true,
             particles: true,
             oneko: true,
-            floatingPhotos: true,
+            lightBackground: false,
             typing: true,
             musicAnimations: true,
             introAnimations: true,
@@ -1924,7 +2205,6 @@
             lightning: 'fx-lightning-off',
             particles: 'fx-particles-off',
             oneko: 'fx-oneko-off',
-            floatingPhotos: 'fx-floating-photos-off',
             typing: 'fx-typing-off',
             musicAnimations: 'fx-music-animations-off',
             introAnimations: 'fx-intro-animations-off',
@@ -1936,7 +2216,7 @@
             { key: 'lightning', label: 'Sấm chớp' },
             { key: 'particles', label: 'Hiệu ứng khi click' },
             { key: 'oneko', label: 'Pet chạy theo chuột' },
-            { key: 'floatingPhotos', label: 'Ảnh bay khi zoom avatar' },
+            { key: 'lightBackground', label: 'Ảnh nền nhẹ' },
             { key: 'typing', label: 'Gõ chữ tên' },
             { key: 'musicAnimations', label: 'Animation nhạc' },
             { key: 'introAnimations', label: 'Animation màn mở đầu' },
@@ -1975,11 +2255,15 @@
             Object.entries(effectBodyClasses).forEach(([key, className]) => {
                 document.body.classList.toggle(className, !isEffectEnabled(key));
             });
+            document.body.classList.toggle('fx-light-background-on', isEffectEnabled('lightBackground'));
+            if (currentBackgroundMediaConfig) {
+                setupBackgroundMedia(currentBackgroundMediaConfig);
+                if (!isEffectEnabled('lightBackground') && document.body.classList.contains('profile-ready')) activateAnimatedBackground();
+            }
             if (!isEffectEnabled('rain')) clearEffectCanvas('rain-canvas');
             if (!isEffectEnabled('aurora')) clearEffectCanvas('aurora-canvas');
             if (!isEffectEnabled('lightning')) clearEffectCanvas('lightning-canvas');
             if (!isEffectEnabled('particles')) clearEffectCanvas('particle-canvas');
-            if (!isEffectEnabled('floatingPhotos') && document.querySelector('.floating-photo')) removeFloatingPhotos();
             const bubble = document.getElementById('oneko-bubble');
             if (!isEffectEnabled('oneko') && bubble) bubble.classList.remove('show');
         }
@@ -2304,6 +2588,32 @@
             "https://i.pinimg.com/736x/8f/c3/a2/8fc3a288414562024227361427c38525.jpg", 
             "avt.png", 
         ]);
+        const albumImages = readArray('albumImages', readArray('floatingPhotos', secretImages));
+        let albumIndex = 0;
+        let albumFlipTimer = null;
+        const albumPreloadCache = new Map();
+
+        function preloadAlbumImage(src) {
+            if (!src) return Promise.resolve();
+            if (albumPreloadCache.has(src)) return albumPreloadCache.get(src);
+            const promise = new Promise(resolve => {
+                const img = new Image();
+                img.onload = resolve;
+                img.onerror = resolve;
+                img.src = src;
+            });
+            albumPreloadCache.set(src, promise);
+            return promise;
+        }
+
+        function preloadAlbumNeighbors() {
+            const sources = getAlbumSources();
+            if (!sources.length) return;
+            [-1, 0, 1].forEach(offset => {
+                const index = (albumIndex + offset + sources.length) % sources.length;
+                preloadAlbumImage(sources[index]);
+            });
+        }
 
         let secretStep = 0;
         const secretAnswers = [];
@@ -2525,17 +2835,88 @@
             }, 230);
         }
 
-        function loadSecretAlbum() {
-            const grid = document.getElementById('album-content');
-            grid.innerHTML = '';
-            secretImages.forEach(src => {
-                const img = document.createElement('img');
-                img.src = src; img.className = 'album-img';
-                img.onclick = () => window.open(src, '_blank');
-                grid.appendChild(img);
+        function getAlbumSources() {
+            return albumImages.length ? albumImages : secretImages;
+        }
+
+        function updateAlbumCard(direction = 1, animate = true) {
+            const sources = getAlbumSources();
+            const image = document.getElementById('album-card-img');
+            const card = document.getElementById('album-card');
+            const counter = document.getElementById('album-counter');
+            if (!image || !card || !sources.length) return;
+
+            const applyImage = () => {
+                image.src = sources[albumIndex];
+                image.alt = `Album photo ${albumIndex + 1}`;
+                if (counter) counter.textContent = `${albumIndex + 1} / ${sources.length}`;
+                preloadAlbumNeighbors();
+            };
+
+            clearTimeout(albumFlipTimer);
+            card.classList.remove('flipping-next', 'flipping-prev');
+            applyImage();
+            if (!animate) {
+                return;
+            }
+
+            void card.offsetWidth;
+            card.classList.add(direction >= 0 ? 'flipping-next' : 'flipping-prev');
+            albumFlipTimer = setTimeout(() => card.classList.remove('flipping-next', 'flipping-prev'), 360);
+        }
+
+        function changeAlbumPhoto(delta) {
+            const sources = getAlbumSources();
+            if (!sources.length) return;
+            albumIndex = (albumIndex + delta + sources.length) % sources.length;
+            updateAlbumCard(delta, true);
+        }
+
+        function openAlbum(startIndex = 0) {
+            const album = document.getElementById('secret-album');
+            const sources = getAlbumSources();
+            if (!album || !sources.length) return;
+            albumIndex = Math.max(0, Math.min(Number(startIndex) || 0, sources.length - 1));
+            updateAlbumCard(1, false);
+            album.classList.add('open');
+            album.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeAlbum() {
+            const album = document.getElementById('secret-album');
+            if (!album) return;
+            album.classList.remove('open');
+            album.setAttribute('aria-hidden', 'true');
+        }
+
+        function initAlbumViewer() {
+            const album = document.getElementById('secret-album');
+            const shell = album?.querySelector('.album-shell');
+            const closeBtn = document.getElementById('album-close');
+            const prevBtn = document.getElementById('album-prev');
+            const nextBtn = document.getElementById('album-next');
+            if (!album) return;
+
+            closeBtn && closeBtn.addEventListener('click', closeAlbum);
+            prevBtn && prevBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                changeAlbumPhoto(-1);
+            });
+            nextBtn && nextBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                changeAlbumPhoto(1);
+            });
+            shell && shell.addEventListener('click', (event) => event.stopPropagation());
+            album.addEventListener('click', closeAlbum);
+            document.addEventListener('keydown', (event) => {
+                if (!album.classList.contains('open')) return;
+                if (event.key === 'Escape') closeAlbum();
+                if (event.key === 'ArrowLeft') changeAlbumPhoto(-1);
+                if (event.key === 'ArrowRight') changeAlbumPhoto(1);
             });
         }
-        function closeAlbum() { document.getElementById('secret-album').style.display = 'none'; }
+
+        initAlbumViewer();
 
 
         // ============================================================
@@ -2691,7 +3072,7 @@
 
         document.addEventListener('click', (e) => {
             if (!isEffectEnabled('particles')) return;
-            if (e.target.closest('#secret-modal input') || e.target.closest('.floating-photo') || e.target.closest('#photo-zoom-overlay') || e.target.closest('#dynamic-panel') || e.target.closest('#secret-letter-stage')) return;
+            if (e.target.closest('#secret-modal input') || e.target.closest('#secret-album') || e.target.closest('.floating-photo') || e.target.closest('#photo-zoom-overlay') || e.target.closest('#dynamic-panel') || e.target.closest('#secret-letter-stage')) return;
             createParticles(e.clientX, e.clientY);
         });
 
@@ -3015,7 +3396,6 @@
             document.getElementById('zoom-overlay').classList.add('active'); 
             document.getElementById('zoom-clone').classList.add('active'); 
             document.getElementById('zoom-bio').classList.add('active'); 
-            initFloatingPhotos();
         }
 
         // Logic Đóng Zoom Update: đóng luôn ảnh trôi nổi
@@ -3023,7 +3403,6 @@
             document.getElementById('zoom-overlay').classList.remove('active'); 
             document.getElementById('zoom-clone').classList.remove('active'); 
             document.getElementById('zoom-bio').classList.remove('active'); 
-            removeFloatingPhotos();
         }
 
         // ============================================================

@@ -21,8 +21,7 @@ window.PROFILE_DATA = {
         avatarHint: "Click thử xem! ✨",
         name: "Duy Lâm - Dylanz",
         introLines: [
-            "Yo, xin chào! Tôi là Dylanz tên đầy đủ là Lưu Duy Lâm, đây là profile tôi tự tạo. Tôi đã học các ngôn ngữ lập trình Python, Java, C++.... mới đây thêm HTML và bây giờ tôi đang cố học thêm... Tiếng Anh =)))",
-            "Dưới đây là các contact methods của tôi 😉:"
+            "Yo, xin chào! Tôi là Dylanz tên đầy đủ là Lưu Duy Lâm, đây là profile tôi tự tạo. Tôi đã học các ngôn ngữ lập trình Python, Java, C++.... mới đây thêm HTML và bây giờ tôi đang cố học thêm... Tiếng Anh =)))"
         ],
         location: "Phú Thọ (Vĩnh Phúc cũ)",
         artistLabel: "Dev by me"
@@ -90,8 +89,8 @@ window.PROFILE_DATA = {
         paperTitle: "Cảm ơn bạn",
         paperLines: [
             "Cảm ơn vì đã trả lời đúng cả 5 câu.",
-            "Tờ giấy này chỉ hiện ra cho người thật sự mở được phần bí mật.",
-            "Đường link bên dưới được lấy từ server nên không nằm lộ trong mã của trang."
+            ".",
+            "Bạn ơi tôi mà biết bạn là ai thì tôi quý bạn vcl."
         ],
         paperHint: "Bấm vào phong thư để kéo tờ giấy ra.",
         linkLabel: "Mở đường link bí mật",
@@ -174,7 +173,7 @@ window.PROFILE_DATA = {
             { key: "lightning", label: "Sấm chớp" },
             { key: "particles", label: "Hiệu ứng khi click" },
             { key: "oneko", label: "Pet chạy theo chuột" },
-            { key: "floatingPhotos", label: "Ảnh bay khi zoom avatar" },
+            { key: "lightBackground", label: "Ảnh nền nhẹ" },
             { key: "typing", label: "Gõ chữ tên" },
             { key: "musicAnimations", label: "Animation nhạc" },
             { key: "introAnimations", label: "Animation màn mở đầu" },

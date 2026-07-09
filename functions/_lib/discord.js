@@ -228,6 +228,9 @@ export async function fetchDiscordPresence(config) {
         return {
             status: payload.data.discord_status || "offline",
             activities: Array.isArray(payload.data.activities) ? payload.data.activities : [],
+            activeOnMobile: payload.data.active_on_discord_mobile === true,
+            activeOnDesktop: payload.data.active_on_discord_desktop === true,
+            activeOnWeb: payload.data.active_on_discord_web === true,
             spotify: payload.data.spotify || null
         };
     } catch {
