@@ -45,6 +45,7 @@ window.PROFILE_DATA = {
         loginEndpoint: "/api/discord/login",
         refreshMs: 60000,
         showConnectButton: true,
+        spotifyIcon: "https://open.spotifycdn.com/cdn/images/favicon32.b64ecc03.png",
         extraBadges: [
             { id: "originally_known_as", label: "Originally Known As", imageUrl: "https://cdn.discordapp.com/badge-icons/6de6d34650760ba5551a79732e98ed60.png" },
             { id: "balance", label: "HypeSquad Balance", imageUrl: "https://cdn.discordapp.com/badge-icons/3aa41de486fa12454c3761e8e223442e.png" },
@@ -156,6 +157,7 @@ window.PROFILE_DATA = {
         stopDistance: 48,
         frameMs: 100,
         bubbleTime: 2600,
+        returnDelay: 30000,
         phrases: ["Click vô tui làm gì", "Meow~", "Không được chọc tui", "Meow~", "Bạn có bị điếc không?", "😡😡🤬💢","Tui cắn đấy nghen 😡💢","Bạn thật là khó bảo"]
     },
 

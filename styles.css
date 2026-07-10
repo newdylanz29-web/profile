@@ -284,7 +284,7 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 .discord-status-dot.online { background: #23a55a; }
 .discord-status-dot.idle { background: #f0b232; }
 .discord-status-dot.dnd { background: #f23f43; }
-.discord-status-dot.offline { background: #747f8d; }
+.discord-status-dot.offline { background: #80848e; }
 .discord-status-dot::after {
     content: "";
     position: absolute;
@@ -300,10 +300,11 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 .discord-status-dot.dnd::after { display: block; }
 .discord-status-dot.offline::after {
     display: block;
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: rgba(12,12,14,0.96);
+    background: #313338;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
 }
 .discord-status-dot.idle::after {
     display: block;
@@ -383,9 +384,9 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 }
 .discord-activity-card {
     display: grid;
-    grid-template-columns: 46px minmax(0, 1fr);
+    grid-template-columns: 54px minmax(0, 1fr);
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     min-width: 0;
 }
 .discord-activity-card.no-art {
@@ -393,14 +394,14 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 }
 .discord-activity-art {
     position: relative;
-    width: 46px;
-    height: 46px;
+    width: 54px;
+    height: 54px;
     flex: 0 0 auto;
 }
 .discord-activity-large {
-    width: 46px;
-    height: 46px;
-    border-radius: 10px;
+    width: 54px;
+    height: 54px;
+    border-radius: 11px;
     object-fit: cover;
     background: rgba(255,255,255,0.1);
     border: 1px solid rgba(255,255,255,0.14);
@@ -408,10 +409,10 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 }
 .discord-activity-small {
     position: absolute;
-    right: -4px;
-    bottom: -4px;
-    width: 20px;
-    height: 20px;
+    right: -5px;
+    bottom: -5px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     object-fit: cover;
     background: #111318;

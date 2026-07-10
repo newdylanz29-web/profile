@@ -8,6 +8,29 @@ document.onkeydown = function(e) {
 
 const PROFILE_DATA = window.PROFILE_DATA || {};
 
+function exposePublicHandlers() {
+    const handlers = [
+        ['openSecret', openSecret],
+        ['closeSecret', closeSecret],
+        ['submitSecretStep', submitSecretStep],
+        ['openAlbum', openAlbum],
+        ['closeAlbum', closeAlbum],
+        ['openZoom', openZoom],
+        ['closeZoom', closeZoom],
+        ['closeAllPhotoZooms', closeAllPhotoZooms],
+        ['revealText', revealText]
+    ];
+
+    handlers.forEach(([name, handler]) => {
+        if (typeof handler === 'function') {
+            window[name] = handler;
+        }
+    });
+}
+
+// Keep legacy inline HTML handlers working after moving JavaScript out of index.html.
+exposePublicHandlers();
+
 function readData(path, fallback) {
     const value = path.split('.').reduce((current, key) => {
         if (current && Object.prototype.hasOwnProperty.call(current, key)) return current[key];
@@ -205,14 +228,19 @@ function formatElapsed(ms) {
 }
 
 function resolveDiscordActivityAsset(activity, value) {
-    const asset = String(value || '');
+    const asset = String(value || '').trim();
     if (!asset) return '';
     if (/^https?:\/\//i.test(asset)) return asset;
     if (asset.startsWith('mp:')) return `https://media.discordapp.net/${asset.slice(3)}`;
     if (asset.startsWith('spotify:')) return `https://i.scdn.co/image/${asset.split(':').pop()}`;
     if (asset.startsWith('external/')) return `https://media.discordapp.net/${asset}`;
+    if (asset.startsWith('/')) return `https://media.discordapp.net${asset}`;
     const appId = activity?.application_id || activity?.applicationId;
     return appId ? `https://cdn.discordapp.com/app-assets/${appId}/${asset}.png` : '';
+}
+
+function getDiscordActivityAsset(activity, snakeKey, camelKey) {
+    return activity?.assets?.[snakeKey] || activity?.assets?.[camelKey] || '';
 }
 
 function pickDiscordActivity(presence) {
@@ -228,8 +256,8 @@ function pickDiscordActivity(presence) {
             start: getActivityStartMs({ timestamps: spotify.timestamps }),
             largeImage: spotify.album_art_url || '',
             largeText: spotify.album || 'Spotify',
-            smallImage: '',
-            smallText: ''
+            smallImage: readData('discord.spotifyIcon', 'https://open.spotifycdn.com/cdn/images/favicon32.b64ecc03.png'),
+            smallText: 'Spotify'
         };
     }
 
@@ -250,6 +278,9 @@ function pickDiscordActivity(presence) {
         4: 'Custom Status',
         5: 'Competing in'
     };
+    const largeAsset = getDiscordActivityAsset(activity, 'large_image', 'largeImage');
+    const smallAsset = getDiscordActivityAsset(activity, 'small_image', 'smallImage');
+
     return {
         source: 'activity',
         label: labels[activity.type] || 'Active in',
@@ -257,10 +288,10 @@ function pickDiscordActivity(presence) {
         details: activity.details || '',
         state: activity.state || '',
         start: getActivityStartMs(activity),
-        largeImage: resolveDiscordActivityAsset(activity, activity.assets?.large_image),
-        largeText: activity.assets?.large_text || '',
-        smallImage: resolveDiscordActivityAsset(activity, activity.assets?.small_image),
-        smallText: activity.assets?.small_text || ''
+        largeImage: resolveDiscordActivityAsset(activity, largeAsset),
+        largeText: activity.assets?.large_text || activity.assets?.largeText || '',
+        smallImage: resolveDiscordActivityAsset(activity, smallAsset),
+        smallText: activity.assets?.small_text || activity.assets?.smallText || ''
     };
 }
 
@@ -1525,10 +1556,10 @@ initAlbumViewer();
         updatePosition();
         return distance;
     }
-    function startNekoEscape() {
+    function startNekoEscape({ keepBubble = false } = {}) {
         if (nekoMode !== "follow") return;
         nekoMode = "escaping";
-        bubbleEl.classList.remove('show');
+        if (!keepBubble) bubbleEl.classList.remove('show');
         idleAnimation = null;
         idleAnimationFrame = 0;
         const exitLeft = nekoPosX < window.innerWidth / 2;
@@ -1563,7 +1594,8 @@ initAlbumViewer();
         if (phraseIndex >= phrases.length) {
             phraseIndex = 0;
             clearTimeout(bubbleTimer);
-            bubbleTimer = setTimeout(startNekoEscape, ONEKO_CONFIG.bubbleTime);
+            startNekoEscape({ keepBubble: true });
+            bubbleTimer = setTimeout(() => { bubbleEl.classList.remove('show'); }, ONEKO_CONFIG.bubbleTime);
         }
     }
     function frame() {
@@ -2164,3 +2196,5 @@ function triggerLightning() {
 setTimeout(triggerLightning, Math.random() * 3000 + 2000);
     
 document.querySelectorAll('.glow-letter').forEach(letter => { letter.addEventListener('pointerdown', () => { document.querySelectorAll('.glow-letter').forEach(l => { l.classList.remove('touch-active'); }); letter.classList.add('touch-active'); setTimeout(() => { letter.classList.remove('touch-active'); }, 520); }); });
+
+exposePublicHandlers();
