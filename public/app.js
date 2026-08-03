@@ -176,9 +176,41 @@ function relocateFloatingUi() {
         dock.id = 'corner-action-dock';
         document.body.appendChild(dock);
     }
+
+    // Add data-fab-label for mobile tooltips
+    if (secretButton) secretButton.setAttribute('data-fab-label', 'Restricted Area');
+    if (albumButton) albumButton.setAttribute('data-fab-label', 'Album ảnh');
+    if (settingsButton) settingsButton.setAttribute('data-fab-label', 'Cài đặt');
+
     [settingsButton, secretButton, albumButton].forEach(button => {
         if (button && button.parentElement !== dock) dock.appendChild(button);
     });
+
+    // Inject speed-dial FAB toggle button (only once)
+    if (!document.getElementById('speed-dial-toggle')) {
+        const fab = document.createElement('button');
+        fab.id = 'speed-dial-toggle';
+        fab.setAttribute('aria-label', 'Mở menu');
+        fab.innerHTML = '<i class="fa-solid fa-plus"></i>';
+        dock.appendChild(fab);
+
+        // Toggle logic
+        fab.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dock.classList.toggle('fab-open');
+            const isOpen = dock.classList.contains('fab-open');
+            fab.setAttribute('aria-label', isOpen ? 'Đóng menu' : 'Mở menu');
+        });
+
+        // Close when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!dock.contains(e.target)) {
+                dock.classList.remove('fab-open');
+                fab.setAttribute('aria-label', 'Mở menu');
+            }
+        });
+    }
+
     if (socials && socials.parentElement !== document.body) {
         document.body.appendChild(socials);
     }
@@ -2213,67 +2245,3 @@ setTimeout(triggerLightning, Math.random() * 3000 + 2000);
 document.querySelectorAll('.glow-letter').forEach(letter => { letter.addEventListener('pointerdown', () => { document.querySelectorAll('.glow-letter').forEach(l => { l.classList.remove('touch-active'); }); letter.classList.add('touch-active'); setTimeout(() => { letter.classList.remove('touch-active'); }, 520); }); });
 
 exposePublicHandlers();
-
-
-// FAB MENU TOGGLE FOR MOBILE
-// ============================================================
-(function initFABMenu() {
-    const isMobile = window.innerWidth <= 768;
-    if (!isMobile) return;
-    
-    const fabContainer = document.getElementById('fab-menu-container');
-    const fabToggle = document.getElementById('fab-menu-toggle');
-    
-    if (!fabContainer || !fabToggle) return;
-    
-    // Add active class to container on profile ready
-    const observer = new MutationObserver(() => {
-        if (document.body.classList.contains('profile-ready')) {
-            fabContainer.classList.add('active');
-            observer.disconnect();
-        }
-    });
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    
-    let isMenuOpen = false;
-    
-    fabToggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        isMenuOpen = !isMenuOpen;
-        fabToggle.classList.toggle('open');
-        
-        if (isMenuOpen) {
-            fabContainer.classList.add('open');
-        } else {
-            fabContainer.classList.remove('open');
-        }
-    });
-    
-    // Close menu when clicking menu items
-    document.querySelectorAll('.fab-menu-item').forEach(item => {
-        item.addEventListener('click', () => {
-            isMenuOpen = false;
-            fabToggle.classList.remove('open');
-            fabContainer.classList.remove('open');
-        });
-    });
-    
-    // Close menu when clicking outside
-    document.addEventListener('click', (e) => {
-        if (!fabContainer.contains(e.target)) {
-            isMenuOpen = false;
-            fabToggle.classList.remove('open');
-            fabContainer.classList.remove('open');
-        }
-    });
-    
-    // Handle window resize
-    window.addEventListener('resize', () => {
-        const currentlyMobile = window.innerWidth <= 768;
-        if (!currentlyMobile && isMenuOpen) {
-            isMenuOpen = false;
-            fabToggle.classList.remove('open');
-            fabContainer.classList.remove('open');
-        }
-    });
-})();
