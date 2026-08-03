@@ -63,10 +63,10 @@ canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -
 /* --- PROFILE CARD (LIQUID GLASS STYLE) --- */
 #profile-card {
     display: none;
-    width: 400px;
+    width: 380px;
     max-width: 90%;
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 100%);
-    padding: 40px 30px; 
+    padding: 28px 22px; 
     border-radius: 24px;
     text-align: center;
     backdrop-filter: blur(25px);
@@ -89,7 +89,7 @@ canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -
     100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } 
 }
 
-.avatar-wrapper { width: 130px; height: 130px; margin: 0 auto 20px auto; position: relative; z-index: 20; }
+.avatar-wrapper { width: 120px; height: 120px; margin: 0 auto 16px auto; position: relative; z-index: 20; }
 .avatar {
     width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
     border: 3px solid rgba(255,255,255,0.4); 
@@ -197,7 +197,7 @@ canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -
     opacity: 1; pointer-events: auto;
 }
 
-.typing-container { min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 15px; }
+.typing-container { min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 12px; }
 h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min-height: 1.5rem; text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px var(--accent), 0 0 40px var(--accent); }
 .typing-cursor { display: inline-block; animation: cursorBlink 0.6s step-end infinite; color: #fff; font-weight: 300; }
 @keyframes cursorBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
@@ -206,7 +206,7 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 .blur-text:active, .blur-text:hover { opacity: 0.8; transform: scale(0.98); }
 .blur-text.revealed { filter: blur(0); opacity: 1; transform: scale(1); user-select: text; cursor: text !important; }
 
-.location { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 25px; font-size: 0.95rem; color: var(--text-secondary); font-weight: 500; }
+.location { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 18px; font-size: 0.92rem; color: var(--text-secondary); font-weight: 500; }
 .location i { color: #ffffff; font-size: 1.1rem; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.8)); animation: bounce 2s infinite; }
 @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-6px);} 60% {transform: translateY(-3px);} }
 
@@ -239,8 +239,8 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
     align-items: center;
     gap: 12px;
     width: 100%;
-    margin: -6px 0 20px;
-    padding: 12px 0;
+    margin: -6px 0 16px;
+    padding: 10px 0;
     text-align: left;
     border-top: 1px solid rgba(255,255,255,0.12);
     border-bottom: 1px solid rgba(255,255,255,0.12);
@@ -605,7 +605,7 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 ========================================================= */
 #secret-btn-trigger {
     display: flex; align-items: center; justify-content: center; cursor: pointer !important;
-    width: 190px; height: 55px; margin: 0 auto 25px auto;
+    width: 180px; height: 50px; margin: 0 auto 18px auto;
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.02) 100%);
     backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
     color: #fff; text-decoration: none; font-family: 'Inter', sans-serif; font-weight: 700;
@@ -667,7 +667,7 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 .player-area { 
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.02)); 
     backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
-    border-radius: 16px; padding: 15px; display: flex; align-items: center; gap: 15px; text-align: left; 
+    border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left; 
     border-top: 1px solid rgba(255, 255, 255, 0.3); border-left: 1px solid rgba(255, 255, 255, 0.2); border-right: 1px solid rgba(255, 255, 255, 0.05); border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
 }
@@ -1053,7 +1053,7 @@ body.fx-letter-animations-off .paper-letter { animation: none !important; transi
     .enter-uiverse-button::after { font-size: 13px; letter-spacing: 2px; }
     .enter-btn-new .hover:hover ~ .enter-uiverse-button::after { font-size: 20px; letter-spacing: 2px; }
     .enter-btn-new .hover:hover ~ .enter-uiverse-button::after, body.btn-touched .enter-uiverse-button::after { min-width: 190px; white-space: nowrap; top: -72%; }
-    #profile-card { width: 95%; padding: 30px 20px; margin-top: 10px; max-height: 88vh; overflow-y: auto; }
+    #profile-card { width: 95%; padding: 24px 18px; margin-top: 10px; max-height: 88vh; overflow-y: auto; }
     .discord-strip { align-items: flex-start; gap: 10px; }
     .discord-avatar-frame { width: 46px; height: 46px; }
     .discord-decoration { width: 66px; height: 66px; }
@@ -1264,5 +1264,136 @@ body.profile-ready > #corner-action-dock {
     body > #secret-btn-trigger {
         right: 66px !important;
         bottom: 14px !important;
+    }
+}
+
+
+/* --- MOBILE FAB MENU SYSTEM --- */
+@media (max-width: 768px) {
+    /* Hide album button in profile card on mobile */
+    #album-btn-trigger {
+        display: none !important;
+    }
+    
+    /* Hide secret button in profile card on mobile */
+    #secret-btn-trigger {
+        display: none !important;
+    }
+}
+
+/* FAB Menu Container */
+.fab-menu-container {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    z-index: 30000;
+    display: none;
+    flex-direction: column-reverse;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+@media (max-width: 768px) {
+    .fab-menu-container.active {
+        display: flex;
+    }
+}
+
+/* Main FAB Button */
+.fab-menu-toggle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(15,15,15,0.58);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.4rem;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.42);
+    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    flex-shrink: 0;
+}
+
+.fab-menu-toggle:hover {
+    background: rgba(255,255,255,0.14);
+    box-shadow: 0 18px 42px rgba(0,0,0,0.52), 0 0 24px rgba(255,255,255,0.15);
+    transform: scale(1.08);
+}
+
+.fab-menu-toggle:active {
+    transform: scale(0.95);
+}
+
+.fab-menu-toggle.open i {
+    transform: rotate(45deg);
+    transition: transform 0.3s ease;
+}
+
+/* FAB Menu Items */
+.fab-menu-item {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(15,15,15,0.58);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: #fff;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.1rem;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.42);
+    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    opacity: 0;
+    transform: scale(0.6) translateY(20px);
+    pointer-events: none;
+}
+
+.fab-menu-container.open .fab-menu-item {
+    display: flex;
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+}
+
+
+
+.fab-menu-item:nth-child(1) {
+    transition-delay: 0.05s;
+}
+
+.fab-menu-item:nth-child(2) {
+    transition-delay: 0.1s;
+}
+
+.fab-menu-item:hover {
+    background: rgba(255,255,255,0.14);
+    box-shadow: 0 18px 42px rgba(0,0,0,0.52), 0 0 24px rgba(255,255,255,0.15);
+    transform: scale(1.1);
+}
+
+@media (max-width: 480px) {
+    .fab-menu-container {
+        bottom: 12px;
+        right: 12px;
+    }
+    
+    .fab-menu-toggle {
+        width: 50px;
+        height: 50px;
+        font-size: 1.2rem;
+    }
+    
+    .fab-menu-item {
+        width: 46px;
+        height: 46px;
+        font-size: 1rem;
     }
 }

@@ -176,9 +176,41 @@ function relocateFloatingUi() {
         dock.id = 'corner-action-dock';
         document.body.appendChild(dock);
     }
+
+    // Add data-fab-label for mobile tooltips
+    if (secretButton) secretButton.setAttribute('data-fab-label', 'Restricted Area');
+    if (albumButton) albumButton.setAttribute('data-fab-label', 'Album ảnh');
+    if (settingsButton) settingsButton.setAttribute('data-fab-label', 'Cài đặt');
+
     [settingsButton, secretButton, albumButton].forEach(button => {
         if (button && button.parentElement !== dock) dock.appendChild(button);
     });
+
+    // Inject speed-dial FAB toggle button (only once)
+    if (!document.getElementById('speed-dial-toggle')) {
+        const fab = document.createElement('button');
+        fab.id = 'speed-dial-toggle';
+        fab.setAttribute('aria-label', 'Mở menu');
+        fab.innerHTML = '<i class="fa-solid fa-plus"></i>';
+        dock.appendChild(fab);
+
+        // Toggle logic
+        fab.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dock.classList.toggle('fab-open');
+            const isOpen = dock.classList.contains('fab-open');
+            fab.setAttribute('aria-label', isOpen ? 'Đóng menu' : 'Mở menu');
+        });
+
+        // Close when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!dock.contains(e.target)) {
+                dock.classList.remove('fab-open');
+                fab.setAttribute('aria-label', 'Mở menu');
+            }
+        });
+    }
+
     if (socials && socials.parentElement !== document.body) {
         document.body.appendChild(socials);
     }
@@ -1175,15 +1207,25 @@ const SECRET_HASHES = readObject('secret.hashes', {
     q2: ["cfccfcdeb2a5022c816b8c3e50353698c6994a2a7bea4b8ea6aef2fe56880f22", "4f9db7f8e5068a3ed09c4bdf2ddd980a290126b497155aba1b4a385622d13144"],
     q3: ["edb945ceb76842650f31c6a9aca3738c8b279d26215c172000dbb359d1122565", "9fe5e0a43712f05785002103cfac2add80771a19d76f2c562633f65375ea5581", "2a043f367b9f0b049e6058c73f48e6ddcb18817643ee2670e9723b549cf92522", "bf81d5020b8144437d0264d3d4d6299efcdd0eceae863dd38d7bb3aaaf65b910", "51945df720a5a6e216939c07a49713aa1745b28c88a901548d3c499fc34a7057", "13bbbbfaaf34c58eb5865c9dd5a14f2a5f90574f2d71836d80e665fc2a534182", "99dd7c430a2df2a02d96a037c69e993b9ade9986bbcfb365db5f3e4b48f55a02", "1adb9cc750c4b720ab417abb40cb764bb123db073305311e646821a9883871fd", "df224bb7fbd8007a594eff43282bd9f20bc81e068ca0f51dc3b5bda7c6b6bfd0", "b2b8ae9ffb956e2b14cce0c2e19700ac2d9b6734f2901c3cc4d53bc0e53b7f6c"],
     q4: [["6ca5cab77e702c787b4c14b3d3bf26bad43da606be6eed04ab0b9720120ae081", "834c3f2a14761344390c63cd617290a7e788def05f64f34e61670eba5d2a8c81", "8517b64a7dfada982abdf62810e1c248d645151dc3d2352075c5cad87b3a2221"], ["09fc4d396def2851157d5a4dc35f7e86f56c079a7a95c3365f14d368f4c23454", "d6a72360eeb5ee83ad84df5da11791b59f9b26a295165a7a44719a6e3fcbd4fe"], ["59a4432dd23c905b15cdbec9f74a19330b9120e7672add44930595e6fa106243", "8db8074f03421353e962756839c036480f498141e07c7af8cfeb6b36cc59e562", "0209442e115ad7bc79fd281d91423a86b619e3c711fe574b7cc198d2e3c461c4"], ["5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b", "4f1d5073699e13bec20d5ad5e61ddfd4d06fd8e35fc5e4d5260eb72a968aa009", "ef260e9aa3c673af240d17a2660480361a8e081d1ffeca2a5ed0e3219fc18567", "9623c1ece5cf9eac8c087030d2c4be5747556cf40920ebfeba1fcc0cc976f123"], ["3524a999125607cc498c6d0300828b0fe9ee90ca7bda75eb3eabd9133fa9a994", "ff460cf152ea8401e167a3305e73d0665154452c988abaf46fece3035bf55b09", "cde48537ca2c28084ff560826d0e6388b7c57a51497a6cb56f397289e52ff41b"]],
-    q5: ["4b2f2ae302905c6447f8b59844490cb8e072e8f90aba9bbf7785cea9ca2a4207", "57cd5be2dda0570e03573bd0bc3f22b2ceb0d9e3100c935bcfa4d3b53d5e45ba"]
+    q5: ["4b2f2ae302905c6447f8b59844490cb8e072e8f90aba9bbf7785cea9ca2a4207", "57cd5be2dda0570e03573bd0bc3f22b2ceb0d9e3100c935bcfa4d3b53d5e45ba"],
+    q6: ["e32939b51a3293028fd1d006c292986c112bab965fa05c1f1ecd44778d1d310e", "b56c86c27bd9d6584c882b96f062e67fd134f2020cb72926098799ce07a5f4a0"],
+    q7: ["fe1a5594ccefa1f31b4439e4c6f07ad6207baa509c3f48d1873225c96f789500", "145a97f9907d27b2d76b4eb3f57ed0b1a8843f08ed82355462ff4bc50d4849d3"],
+    q8: ["e18431606a21fa92d44f11e8a4fa870426d8c9f07803ec17526989ad95720435", "944100e1bc02d93179470af95e21cbfea0ed616d73d7bbb6d3c3c9a70edf4783", "6830bb9bc596968ce79c91a50963b3b9d9838bc2c4dcc8af5c19646a60faf6ac"],
+    q9: ["d510ce394c546e3d2de98b97dff4b13854a46bc5f67a339be1a69aaf064bf965", "5cabcb094df62bf5ee3916c50a758cc8024a0019ae5701efb6893d92383c84b3", "d56d0ff69b62792a00a361fbf6e02e2a634a7a8da1c3e49d59e71e0f19c27875", "83116acf18e4dc4414762f584ff43d9979ff2c2b0e9e48fbc97b21e23d7004ec", "0e98cc0b1589b955ff17cd30084aafa0b0d2248fa64b1335bac484f39857ec04"],
+    q10: ["6f32ebbc1ee9cf3867df5f86f071ee147c6190ac7bfd88330fd8996a0abb512e", "0760f5999d428fab8983aca04b7529924f838e952f11630ce30f1ff764047c5b"]
 });
 
 const secretQuestionData = readArray('secret.questions', [
-    { question: "1/5 - Ngày tháng năm sinh của Duy Lâm?", placeholders: ["Nhập ngày / tháng / năm"], validator: "birthDate", error: "Sai rồi. Hãy thử lại." },
-    { question: "2/5 - Tên gọi ở nhà của tôi là gì?", placeholders: ["Nhập tên gọi ở nhà"], validator: "homeName", error: "Chưa đúng rồi. Hãy thử lại." },
-    { question: "3/5 - Thể loại nhạc mà tôi yêu thích là gì?", placeholders: ["Nhập thể loại nhạc"], validator: "musicTaste", error: "Chưa đúng rồi. Hãy thử lại." },
-    { question: "4/5 - Sở thích của tôi là gì? Trả lời ít nhất 2 ý đúng.", placeholders: ["Sở thích thứ 1", "Sở thích thứ 2"], validator: "hobbies", error: "Câu này cần ít nhất 2 ý đúng." },
-    { question: "5/5 - Tên thật của người bạn thân nhất của tôi?", placeholders: ["Nhập đầy đủ họ tên"], validator: "bestFriend", error: "Chưa đúng người rồi. Hãy nhập đầy đủ họ tên nhé!" }
+    { question: "1/10 - Ngày tháng năm sinh của Duy Lâm?", placeholders: ["Nhập ngày / tháng / năm"], validator: "birthDate", error: "Sai rồi. Hãy thử lại." },
+    { question: "2/10 - Tên gọi ở nhà của tôi là gì?", placeholders: ["Nhập tên gọi ở nhà"], validator: "homeName", error: "Chưa đúng rồi. Hãy thử lại." },
+    { question: "3/10 - Thể loại nhạc mà tôi yêu thích là gì?", placeholders: ["Nhập thể loại nhạc"], validator: "musicTaste", error: "Chưa đúng rồi. Hãy thử lại." },
+    { question: "4/10 - Sở thích của tôi là gì? Trả lời ít nhất 2 ý đúng.", placeholders: ["Sở thích thứ 1", "Sở thích thứ 2"], validator: "hobbies", error: "Câu này cần ít nhất 2 ý đúng." },
+    { question: "5/10 - Tên thật của người bạn thân nhất của tôi?", placeholders: ["Nhập đầy đủ họ tên"], validator: "bestFriend", error: "Chưa đúng người rồi. Hãy nhập đầy đủ họ tên nhé!" },
+    { question: "6/10 - Loài động vật Duy Lâm thích?", placeholders: ["Nhập loài động vật"], validator: "favAnimal", error: "Chưa đúng rồi. Hãy thử lại." },
+    { question: "7/10 - Tên thôn nơi tôi được sinh ra?", placeholders: ["Nhập tên thôn"], validator: "birthVillage", error: "Chưa đúng rồi. Hãy thử lại." },
+    { question: "8/10 - Thứ tôi ghét nhất là gì?", placeholders: ["Nhập câu trả lời"], validator: "mostHated", error: "Chưa đúng rồi. Hãy thử lại." },
+    { question: "9/10 - Quốc gia mà tôi muốn đến nhất một lần trong đời?", placeholders: ["Nhập tên quốc gia"], validator: "dreamCountry", error: "Chưa đúng rồi. Hãy thử lại." },
+    { question: "10/10 - Môn học mà tôi chán nhất?", placeholders: ["Nhập môn học"], validator: "boringSubject", error: "Chưa đúng rồi. Hãy thử lại." }
 ]);
 
 const secretQuestions = secretQuestionData.map(item => ({
@@ -1211,6 +1253,11 @@ async function validateSecretAnswer(type, values) {
         const targetHash = await sha256Hex(atob(encodedTarget));
         return await hashInSet(normalizeSecretText(values[0]), [targetHash]);
     }
+    if (type === 'favAnimal') return hashCandidates(values[0], SECRET_HASHES.q6 || []);
+    if (type === 'birthVillage') return hashCandidates(values[0], SECRET_HASHES.q7 || []);
+    if (type === 'mostHated') return hashCandidates(values[0], SECRET_HASHES.q8 || []);
+    if (type === 'dreamCountry') return hashCandidates(values[0], SECRET_HASHES.q9 || []);
+    if (type === 'boringSubject') return hashCandidates(values[0], SECRET_HASHES.q10 || []);
     return false;
 }
 
@@ -1256,9 +1303,9 @@ function renderSecretQuestion() {
     const fill = document.getElementById('secret-progress-fill');
     const msg = document.getElementById('secret-message');
 
-    label.textContent = `QUESTION ${secretStep + 1}/5`;
-    percent.textContent = `${(secretStep + 1) * 20}%`;
-    fill.style.width = `${(secretStep + 1) * 20}%`;
+    label.textContent = `QUESTION ${secretStep + 1}/10`;
+    percent.textContent = `${Math.round((secretStep + 1) * 10)}%`;
+    fill.style.width = `${(secretStep + 1) * 10}%`;
     msg.textContent = '';
 
     wrap.classList.remove('out');
@@ -1375,7 +1422,7 @@ async function submitSecretStep() {
     createParticles(window.innerWidth / 2, window.innerHeight / 2);
 
     if (secretStep >= secretQuestions.length - 1) {
-        msg.textContent = 'Đúng cả 5 câu rồi.';
+        msg.textContent = 'Đúng cả 10 câu rồi. Xuất sắc!';
         renderSecretNamePrompt();
         return;
     }

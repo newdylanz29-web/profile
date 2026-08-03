@@ -89,7 +89,7 @@ window.PROFILE_DATA = {
         ],
         paperTitle: "Cảm ơn bạn",
         paperLines: [
-            "Cảm ơn vì đã trả lời đúng cả 5 câu.",
+            "Cảm ơn vì đã trả lời đúng cả 10 câu. Xuất sắc!",
             ".",
             "Bạn ơi tôi mà biết bạn là ai thì tôi quý bạn vcl."
         ],
@@ -139,14 +139,24 @@ window.PROFILE_DATA = {
                 ["5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b", "4f1d5073699e13bec20d5ad5e61ddfd4d06fd8e35fc5e4d5260eb72a968aa009", "ef260e9aa3c673af240d17a2660480361a8e081d1ffeca2a5ed0e3219fc18567", "9623c1ece5cf9eac8c087030d2c4be5747556cf40920ebfeba1fcc0cc976f123"],
                 ["3524a999125607cc498c6d0300828b0fe9ee90ca7bda75eb3eabd9133fa9a994", "ff460cf152ea8401e167a3305e73d0665154452c988abaf46fece3035bf55b09", "cde48537ca2c28084ff560826d0e6388b7c57a51497a6cb56f397289e52ff41b"]
             ],
-            q5: ["4b2f2ae302905c6447f8b59844490cb8e072e8f90aba9bbf7785cea9ca2a4207", "57cd5be2dda0570e03573bd0bc3f22b2ceb0d9e3100c935bcfa4d3b53d5e45ba"]
+            q5: ["4b2f2ae302905c6447f8b59844490cb8e072e8f90aba9bbf7785cea9ca2a4207", "57cd5be2dda0570e03573bd0bc3f22b2ceb0d9e3100c935bcfa4d3b53d5e45ba"],
+            q6: ["e32939b51a3293028fd1d006c292986c112bab965fa05c1f1ecd44778d1d310e", "b56c86c27bd9d6584c882b96f062e67fd134f2020cb72926098799ce07a5f4a0"],
+            q7: ["fe1a5594ccefa1f31b4439e4c6f07ad6207baa509c3f48d1873225c96f789500", "145a97f9907d27b2d76b4eb3f57ed0b1a8843f08ed82355462ff4bc50d4849d3"],
+            q8: ["e18431606a21fa92d44f11e8a4fa870426d8c9f07803ec17526989ad95720435", "944100e1bc02d93179470af95e21cbfea0ed616d73d7bbb6d3c3c9a70edf4783", "6830bb9bc596968ce79c91a50963b3b9d9838bc2c4dcc8af5c19646a60faf6ac"],
+            q9: ["d510ce394c546e3d2de98b97dff4b13854a46bc5f67a339be1a69aaf064bf965", "5cabcb094df62bf5ee3916c50a758cc8024a0019ae5701efb6893d92383c84b3", "d56d0ff69b62792a00a361fbf6e02e2a634a7a8da1c3e49d59e71e0f19c27875", "83116acf18e4dc4414762f584ff43d9979ff2c2b0e9e48fbc97b21e23d7004ec", "0e98cc0b1589b955ff17cd30084aafa0b0d2248fa64b1335bac484f39857ec04"],
+            q10: ["6f32ebbc1ee9cf3867df5f86f071ee147c6190ac7bfd88330fd8996a0abb512e", "0760f5999d428fab8983aca04b7529924f838e952f11630ce30f1ff764047c5b"]
         },
         questions: [
-            { question: "1/5 - Ngày tháng năm sinh của Duy Lâm?", placeholders: ["Nhập ngày / tháng / năm"], validator: "birthDate", error: "Sai rồi. Hãy thử lại." },
-            { question: "2/5 - Tên gọi ở nhà của tôi là gì?", placeholders: ["Nhập tên gọi ở nhà"], validator: "homeName", error: "Chưa đúng rồi. Hãy thử lại." },
-            { question: "3/5 - Thể loại nhạc mà tôi yêu thích là gì?", placeholders: ["Nhập thể loại nhạc"], validator: "musicTaste", error: "Chưa đúng rồi. Hãy thử lại." },
-            { question: "4/5 - Sở thích của tôi là gì? Trả lời ít nhất 2 ý đúng.", placeholders: ["Sở thích thứ 1", "Sở thích thứ 2"], validator: "hobbies", error: "Câu này cần ít nhất 2 ý đúng." },
-            { question: "5/5 - Tên thật của người bạn thân nhất của tôi?", placeholders: ["Nhập đầy đủ họ tên"], validator: "bestFriend", error: "Chưa đúng người rồi. Hãy nhập đầy đủ họ tên nhé!" }
+            { question: "1/10 - Ngày tháng năm sinh của Duy Lâm?", placeholders: ["Nhập ngày / tháng / năm"], validator: "birthDate", error: "Sai rồi. Hãy thử lại." },
+            { question: "2/10 - Tên gọi ở nhà của tôi là gì?", placeholders: ["Nhập tên gọi ở nhà"], validator: "homeName", error: "Chưa đúng rồi. Hãy thử lại." },
+            { question: "3/10 - Thể loại nhạc mà tôi yêu thích là gì?", placeholders: ["Nhập thể loại nhạc"], validator: "musicTaste", error: "Chưa đúng rồi. Hãy thử lại." },
+            { question: "4/10 - Sở thích của tôi là gì? Trả lời ít nhất 2 ý đúng.", placeholders: ["Sở thích thứ 1", "Sở thích thứ 2"], validator: "hobbies", error: "Câu này cần ít nhất 2 ý đúng." },
+            { question: "5/10 - Tên thật của người bạn thân nhất của tôi?", placeholders: ["Nhập đầy đủ họ tên"], validator: "bestFriend", error: "Chưa đúng người rồi. Hãy nhập đầy đủ họ tên nhé!" },
+            { question: "6/10 - Loài động vật Duy Lâm thích?", placeholders: ["Nhập loài động vật"], validator: "favAnimal", error: "Chưa đúng rồi. Hãy thử lại." },
+            { question: "7/10 - Tên thôn nơi tôi được sinh ra?", placeholders: ["Nhập tên thôn"], validator: "birthVillage", error: "Chưa đúng rồi. Hãy thử lại." },
+            { question: "8/10 - Thứ tôi ghét nhất là gì?", placeholders: ["Nhập câu trả lời"], validator: "mostHated", error: "Chưa đúng rồi. Hãy thử lại." },
+            { question: "9/10 - Quốc gia mà tôi muốn đến nhất một lần trong đời?", placeholders: ["Nhập tên quốc gia"], validator: "dreamCountry", error: "Chưa đúng rồi. Hãy thử lại." },
+            { question: "10/10 - Môn học mà tôi chán nhất?", placeholders: ["Nhập môn học"], validator: "boringSubject", error: "Chưa đúng rồi. Hãy thử lại." }
         ]
     },
 

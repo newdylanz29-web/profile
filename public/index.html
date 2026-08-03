@@ -294,6 +294,19 @@
 
     <audio id="audio"></audio>
 
+    <!-- FAB Menu for Mobile -->
+    <div class="fab-menu-container" id="fab-menu-container">
+        <button class="fab-menu-toggle" id="fab-menu-toggle" aria-label="Menu">
+            <i class="fa-solid fa-plus"></i>
+        </button>
+        <button class="fab-menu-item" id="fab-album" onclick="openAlbum()" aria-label="Xem album">
+            <i class="fa-solid fa-images"></i>
+        </button>
+        <button class="fab-menu-item" id="fab-secret" onclick="openSecret()" aria-label="Restricted Area">
+            <i class="fa-solid fa-key"></i>
+        </button>
+    </div>
+
     <div id="view-counter" class="view-counter loading" title="Lượt xem duy nhất">
         <i class="fa-solid fa-eye"></i>
         <span id="view-count">--</span>

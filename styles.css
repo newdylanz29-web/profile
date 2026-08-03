@@ -1053,7 +1053,14 @@ body.fx-letter-animations-off .paper-letter { animation: none !important; transi
     .enter-uiverse-button::after { font-size: 13px; letter-spacing: 2px; }
     .enter-btn-new .hover:hover ~ .enter-uiverse-button::after { font-size: 20px; letter-spacing: 2px; }
     .enter-btn-new .hover:hover ~ .enter-uiverse-button::after, body.btn-touched .enter-uiverse-button::after { min-width: 190px; white-space: nowrap; top: -72%; }
-    #profile-card { width: 95%; padding: 30px 20px; margin-top: 10px; max-height: 88vh; overflow-y: auto; }
+    #profile-card { width: 92%; padding: 18px 16px; margin-top: 6px; max-height: 92vh; overflow-y: auto; }
+    #profile-card .avatar-wrapper { width: 88px; height: 88px; margin-bottom: 12px; }
+    #profile-card #typing-name { font-size: clamp(1.1rem, 5vw, 1.5rem); }
+    #profile-card .job-title { font-size: 0.75rem; line-height: 1.45; }
+    #profile-card .location { font-size: 0.78rem; margin: 6px 0; }
+    #profile-card .socials.example-2 { gap: 10px; margin: 8px 0; }
+    #profile-card .discord-strip { margin: 8px 0; }
+    #profile-card #secret-btn-trigger, #profile-card #album-btn-trigger { display: none !important; }
     .discord-strip { align-items: flex-start; gap: 10px; }
     .discord-avatar-frame { width: 46px; height: 46px; }
     .discord-decoration { width: 66px; height: 66px; }
@@ -1149,6 +1156,8 @@ body > .socials.example-2 .icon-content a {
 body > .socials.example-2 .icon-content a i {
     font-size: 1.08rem !important;
 }
+/* Speed-dial FAB toggle is mobile-only */
+#speed-dial-toggle { display: none !important; }
 #corner-action-dock {
     position: fixed !important;
     right: 18px !important;
@@ -1264,5 +1273,99 @@ body.profile-ready > #corner-action-dock {
     body > #secret-btn-trigger {
         right: 66px !important;
         bottom: 14px !important;
+    }
+}
+
+/* ===== SPEED-DIAL FAB (mobile only) ===== */
+@media (max-width: 768px) {
+    /* Hide the horizontal dock row on mobile */
+    #corner-action-dock {
+        flex-direction: column-reverse !important;
+        align-items: flex-end !important;
+        bottom: 18px !important;
+        right: 18px !important;
+        gap: 0 !important;
+    }
+    /* The main FAB toggle button */
+    #speed-dial-toggle {
+        width: 52px !important;
+        height: 52px !important;
+        min-width: 52px !important;
+        border-radius: 50% !important;
+        border: 1px solid rgba(255,255,255,0.28) !important;
+        background: rgba(10,10,10,0.72) !important;
+        backdrop-filter: blur(20px) !important;
+        -webkit-backdrop-filter: blur(20px) !important;
+        box-shadow: 0 8px 28px rgba(0,0,0,0.5) !important;
+        color: #fff !important;
+        font-size: 1.25rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        transition: transform 0.3s ease, background 0.25s ease !important;
+        z-index: 30001 !important;
+        position: relative !important;
+    }
+    #corner-action-dock.fab-open #speed-dial-toggle {
+        transform: rotate(45deg) !important;
+        background: rgba(255,255,255,0.18) !important;
+    }
+    /* All other dock buttons become hidden until fab-open */
+    #corner-action-dock > button:not(#speed-dial-toggle) {
+        width: 46px !important;
+        height: 46px !important;
+        min-width: 46px !important;
+        border-radius: 50% !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        margin-bottom: 8px !important;
+        pointer-events: none !important;
+        opacity: 0 !important;
+        transform: translateY(12px) scale(0.82) !important;
+        transition: opacity 0.22s ease, transform 0.22s ease !important;
+    }
+    #corner-action-dock.fab-open > button:not(#speed-dial-toggle) {
+        pointer-events: auto !important;
+        opacity: 1 !important;
+        transform: translateY(0) scale(1) !important;
+        justify-content: center !important;
+    }
+    /* Stagger animation for child buttons */
+    #corner-action-dock.fab-open > button:nth-child(2) { transition-delay: 0.04s !important; }
+    #corner-action-dock.fab-open > button:nth-child(3) { transition-delay: 0.08s !important; }
+    #corner-action-dock.fab-open > button:nth-child(4) { transition-delay: 0.12s !important; }
+    /* Never expand horizontally on mobile */
+    #corner-action-dock > button:hover {
+        width: 46px !important;
+        padding-right: 0 !important;
+    }
+    #corner-action-dock > #secret-btn-trigger:hover { width: 46px !important; }
+    /* Hide button text labels on mobile */
+    #corner-action-dock .button-text,
+    #corner-action-dock .settings-label {
+        display: none !important;
+    }
+    /* Small tooltip above each button on mobile */
+    #corner-action-dock > button:not(#speed-dial-toggle)::before {
+        content: attr(data-fab-label);
+        position: absolute !important;
+        right: calc(100% + 10px);
+        top: 50%; transform: translateY(-50%);
+        background: rgba(10,10,10,0.82);
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        backdrop-filter: blur(8px);
+        letter-spacing: 0.5px;
+    }
+    #corner-action-dock.fab-open > button:not(#speed-dial-toggle)::before {
+        opacity: 1;
     }
 }
