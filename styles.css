@@ -752,8 +752,19 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 .album-nav:hover { background: rgba(255,255,255,0.16); transform: translateY(-50%) scale(1.08); }
 .album-prev { left: 0; }
 .album-next { right: 0; }
-.album-close { right: 0; top: 0; width: 42px; height: 42px; border-radius: 50%; }
-.album-close:hover { background: rgba(255,255,255,0.16); transform: rotate(90deg) scale(1.06); }
+.album-close {
+    right: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; font-size: 1.1rem;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), rgba(16,16,18,0.72));
+    border: 1px solid rgba(255,255,255,0.28);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.15), 0 0 16px rgba(255,255,255,0.06);
+    z-index: 10;
+}
+.album-close:hover {
+    background: radial-gradient(circle at 30% 30%, rgba(255,80,80,0.28), rgba(255,60,60,0.14));
+    border-color: rgba(255,100,100,0.4);
+    transform: rotate(90deg) scale(1.1);
+    box-shadow: 0 8px 28px rgba(255,60,60,0.25), inset 0 1px 0 rgba(255,255,255,0.15), 0 0 20px rgba(255,80,80,0.12);
+}
 .album-counter {
     position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
     padding: 8px 12px; border-radius: 999px; color: rgba(255,255,255,0.84); background: rgba(0,0,0,0.42);
@@ -1077,7 +1088,14 @@ body.fx-letter-animations-off .paper-letter { animation: none !important; transi
     .album-card-img { max-width: calc(min(360px, 82vw) - 18px); max-height: 62vh; }
     .album-prev { left: 2px; }
     .album-next { right: 2px; }
-    .album-close { right: 2px; top: 2px; }
+    .album-close {
+        position: fixed; right: 14px; top: 14px;
+        width: 46px; height: 46px; font-size: 1.2rem;
+        background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.2), rgba(16,16,18,0.8));
+        border: 1px solid rgba(255,255,255,0.32);
+        box-shadow: 0 10px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.18), 0 0 18px rgba(255,255,255,0.08);
+        z-index: 25030;
+    }
     .secret-box { padding: 30px 20px; }
     .dynamic-grid { grid-template-columns: 1fr; }
     .effects-settings-list { grid-template-columns: 1fr; }
