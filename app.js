@@ -263,14 +263,26 @@ function resolveDiscordActivityAsset(activity, value) {
     const asset = String(value || '').trim();
     if (!asset) return '';
     if (/^https?:\/\//i.test(asset)) return asset;
+
+    // Extract original external URL if wrapped by Discord proxy (e.g. mp:external/.../https/domain.com/pic.png)
+    if (asset.startsWith('mp:external/') || asset.startsWith('external/') || (asset.startsWith('mp:') && /\/https?\//i.test(asset))) {
+        const match = asset.match(/\/https?\/(.+)$/i);
+        if (match) {
+            const isHttps = !asset.includes('/http/');
+            return (isHttps ? 'https://' : 'http://') + match[1];
+        }
+    }
+
     if (asset.startsWith('mp:')) {
         const path = asset.slice(3);
         if (path.startsWith('attachments/')) return `https://cdn.discordapp.com/${path}`;
         return `https://media.discordapp.net/${path}`;
     }
     if (asset.startsWith('spotify:')) return `https://i.scdn.co/image/${asset.split(':').pop()}`;
+    if (asset.startsWith('attachments/')) return `https://cdn.discordapp.com/${asset}`;
     if (asset.startsWith('external/')) return `https://media.discordapp.net/${asset}`;
     if (asset.startsWith('/')) return `https://media.discordapp.net${asset}`;
+
     const appId = activity?.application_id || activity?.applicationId;
     return appId ? `https://cdn.discordapp.com/app-assets/${appId}/${asset}.png` : '';
 }
@@ -371,7 +383,8 @@ function renderDiscordActivity(presence) {
             large.src = mainImage;
             large.alt = activity.largeText || `${activity.name} activity image`;
             large.title = activity.largeText || activity.name;
-            large.onerror = () => { art.remove(); card.className = 'discord-activity-card no-art'; };
+            large.onerror = () => { large.style.opacity = '0'; };
+            large.onload = () => { large.style.opacity = '1'; };
             art.appendChild(large);
         }
         if (overlayImage) {
@@ -380,7 +393,8 @@ function renderDiscordActivity(presence) {
             small.src = overlayImage;
             small.alt = activity.smallText || `${activity.name} small activity image`;
             small.title = activity.smallText || '';
-            small.onerror = () => small.remove();
+            small.onerror = () => { small.style.opacity = '0'; };
+            small.onload = () => { small.style.opacity = '1'; };
             art.appendChild(small);
         }
         card.appendChild(art);
