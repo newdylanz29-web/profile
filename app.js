@@ -263,7 +263,11 @@ function resolveDiscordActivityAsset(activity, value) {
     const asset = String(value || '').trim();
     if (!asset) return '';
     if (/^https?:\/\//i.test(asset)) return asset;
-    if (asset.startsWith('mp:')) return `https://media.discordapp.net/${asset.slice(3)}`;
+    if (asset.startsWith('mp:')) {
+        const path = asset.slice(3);
+        if (path.startsWith('attachments/')) return `https://cdn.discordapp.com/${path}`;
+        return `https://media.discordapp.net/${path}`;
+    }
     if (asset.startsWith('spotify:')) return `https://i.scdn.co/image/${asset.split(':').pop()}`;
     if (asset.startsWith('external/')) return `https://media.discordapp.net/${asset}`;
     if (asset.startsWith('/')) return `https://media.discordapp.net${asset}`;
@@ -367,6 +371,7 @@ function renderDiscordActivity(presence) {
             large.src = mainImage;
             large.alt = activity.largeText || `${activity.name} activity image`;
             large.title = activity.largeText || activity.name;
+            large.onerror = () => { art.remove(); card.className = 'discord-activity-card no-art'; };
             art.appendChild(large);
         }
         if (overlayImage) {
@@ -375,6 +380,7 @@ function renderDiscordActivity(presence) {
             small.src = overlayImage;
             small.alt = activity.smallText || `${activity.name} small activity image`;
             small.title = activity.smallText || '';
+            small.onerror = () => small.remove();
             art.appendChild(small);
         }
         card.appendChild(art);
