@@ -1203,6 +1203,25 @@ body.profile-ready:not(.fx-card-pet-off) #yasuo-pet-layer {
     transform-origin: 50% 88%;
     transition: transform 0.06s linear;
 }
+.yasuo-sprite.pixel-pet {
+    image-rendering: pixelated;
+}
+.pet-brawl-cloud {
+    position: fixed;
+    z-index: 12506;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, rgba(255, 224, 150, 0.35) 45%, rgba(255, 94, 108, 0) 75%);
+    filter: blur(2px);
+    animation: petBrawlBurst 0.52s ease-out forwards;
+}
+@keyframes petBrawlBurst {
+    0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.45); }
+    60% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.25); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
+}
 .pet-gear {
     position: absolute;
     left: 50%;

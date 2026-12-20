@@ -216,7 +216,7 @@ window.PROFILE_DATA = {
             { key: "christmasTheme", label: "Chủ đề Giáng sinh" },
             { key: "frostGlass", label: "Kính mờ sương (lau được)" },
             { key: "profileEffect", label: "Hiệu ứng hồ sơ Làng Chài" },
-            { key: "cardPet", label: "Pet Yasuo & Mordekaiser" },
+            { key: "cardPet", label: "Pet tương tác (4 nhân vật)" },
             { key: "aurora", label: "Aurora nền" },
             { key: "lightning", label: "Sấm chớp" },
             { key: "particles", label: "Hiệu ứng khi click" },

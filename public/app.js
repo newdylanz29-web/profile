@@ -1027,7 +1027,7 @@ const effectSettingsItems = readArray('effects.settings', [
     { key: 'christmasTheme', label: 'Chủ đề Giáng sinh' },
     { key: 'frostGlass', label: 'Kính mờ sương (lau được)' },
     { key: 'profileEffect', label: 'Hiệu ứng hồ sơ Làng Chài' },
-    { key: 'cardPet', label: 'Pet Yasuo & Mordekaiser' },
+    { key: 'cardPet', label: 'Pet tương tác (4 nhân vật)' },
     { key: 'aurora', label: 'Aurora nền' },
     { key: 'lightning', label: 'Sấm chớp' },
     { key: 'particles', label: 'Hiệu ứng khi click' },
@@ -2613,7 +2613,7 @@ overlay.addEventListener('click', () => {
         };
         const rect = profileCard.getBoundingClientRect();
         let cardSurface = null;
-        if (rect && rect.width >= 100 && rect.height >= 80 && rect.top >= size * 0.45 && rect.top < vh - size * 0.6) {
+        if (rect && rect.width >= 100 && rect.height >= 80 && rect.top >= size * 0.4 && rect.top < vh - size * 0.5) {
             const pad = Math.min(34, rect.width * 0.12);
             cardSurface = {
                 id: 'card',
@@ -2623,7 +2623,31 @@ overlay.addEventListener('click', () => {
                 rect
             };
         }
-        return { floor, card: cardSurface, vw, vh };
+        const discordEl = document.getElementById('discord-strip');
+        let discordSurface = null;
+        if (discordEl) {
+            const dRect = discordEl.getBoundingClientRect();
+            if (dRect && dRect.width >= 100 && dRect.height >= 40 && dRect.top >= size * 0.45 && dRect.top < vh - size * 0.45) {
+                const dPad = Math.min(26, dRect.width * 0.1);
+                discordSurface = {
+                    id: 'discord',
+                    minX: dRect.left + dPad,
+                    maxX: dRect.right - dPad,
+                    y: dRect.top - size + 8,
+                    rect: dRect
+                };
+            }
+        }
+        return { floor, card: cardSurface, discord: discordSurface, vw, vh };
+    }
+
+    function spawnBrawlCloud(px, py) {
+        const cloud = document.createElement('div');
+        cloud.className = 'pet-brawl-cloud';
+        cloud.style.left = `${px}px`;
+        cloud.style.top = `${py}px`;
+        document.body.appendChild(cloud);
+        setTimeout(() => cloud.remove(), 560);
     }
 
     function createPet(cfg) {
@@ -2636,7 +2660,7 @@ overlay.addEventListener('click', () => {
         gear.innerHTML = cfg.gear === 'parachute' ? PARACHUTE_SVG : BALLOONS_SVG;
 
         const sprite = document.createElement('div');
-        sprite.className = 'yasuo-sprite';
+        sprite.className = cfg.pixelArt ? 'yasuo-sprite pixel-pet' : 'yasuo-sprite';
         sprite.style.backgroundImage = `url('${cfg.sheet}')`;
 
         const boombox = document.createElement('div');
@@ -2659,14 +2683,20 @@ overlay.addEventListener('click', () => {
             vy: 0,
             facing: cfg.initialFacing,
             surfaceId: cfg.preferredSurface,
-            state: 'waiting', // waiting | descending | idle | walk | run | sleep | wave | special1 | special2 | grabbed | thrown
+            state: 'waiting', // waiting | descending | idle | walk | run | sleep | wave | special1 | special2 | fight | grabbed | thrown
             stateUntil: 0,
             animTime: Math.random() * 10,
             swayPhase: Math.random() * Math.PI * 2,
             lastNoteAt: 0,
             dragTilt: 0,
             squash: 0,
-            baseX: 0
+            baseX: 0,
+            nearTime: 0,
+            fightCooldownUntil: 0,
+            fightCenterX: 0,
+            fightUntil: 0,
+            fightLastSparkAt: 0,
+            lungeX: 0
         };
     }
 
@@ -2676,22 +2706,56 @@ overlay.addEventListener('click', () => {
             sheet: 'pets/yasuo.png',
             gear: 'parachute',
             preferredSurface: 'card',
+            landingPos: 0.34,
             startRatio: 0.44,
             launchDelayMs: 250,
             initialFacing: 1,
             musicRow: ROW.WAVE,
-            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE]
+            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
+            fightEmoji: '🌪️',
+            pixelArt: false
+        }),
+        createPet({
+            id: 'itadori',
+            sheet: 'pets/itadori.png',
+            gear: 'parachute',
+            preferredSurface: 'discord',
+            landingPos: 0.56,
+            startRatio: 0.52,
+            launchDelayMs: 850,
+            initialFacing: -1,
+            musicRow: ROW.WAVE,
+            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
+            fightEmoji: '⚡',
+            pixelArt: false
         }),
         createPet({
             id: 'mordekaiser',
             sheet: 'pets/mordekaiser.png',
             gear: 'balloons',
             preferredSurface: 'floor',
-            startRatio: 0.62,
-            launchDelayMs: 850,
+            landingPos: 0.28,
+            startRatio: 0.3,
+            launchDelayMs: 1400,
+            initialFacing: 1,
+            musicRow: ROW.SPECIAL1,
+            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
+            fightEmoji: '💥',
+            pixelArt: false
+        }),
+        createPet({
+            id: 'snowman',
+            sheet: 'pets/snowman.png',
+            gear: 'balloons',
+            preferredSurface: 'floor',
+            landingPos: 0.72,
+            startRatio: 0.7,
+            launchDelayMs: 1950,
             initialFacing: -1,
-            musicRow: ROW.SPECIAL1, // Mordekaiser metal guitar solo!
-            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE]
+            musicRow: ROW.SPECIAL2,
+            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
+            fightEmoji: '❄️',
+            pixelArt: true
         })
     ];
 
@@ -2701,12 +2765,18 @@ overlay.addEventListener('click', () => {
         pet.sprite.style.backgroundPosition = `${colPct}% ${rowPct}%`;
     }
 
+    function resolveSurfaceById(surfaces, id) {
+        if (id === 'card' && surfaces.card) return surfaces.card;
+        if (id === 'discord' && surfaces.discord) return surfaces.discord;
+        return surfaces.floor;
+    }
+
     function launchPetEntrance(pet) {
         const size = getPetSize();
         const surfaces = getSurfaces(size);
-        const target = (pet.preferredSurface === 'card' && surfaces.card) ? surfaces.card : surfaces.floor;
+        const target = resolveSurfaceById(surfaces, pet.preferredSurface);
         pet.surfaceId = target.id;
-        pet.baseX = target.minX + (target.maxX - target.minX) * (pet.id === 'yasuo' ? 0.34 : 0.72);
+        pet.baseX = target.minX + (target.maxX - target.minX) * (pet.landingPos ?? 0.5);
         pet.x = pet.baseX;
         pet.y = -size - 48;
         pet.vx = 0;
@@ -2875,7 +2945,7 @@ overlay.addEventListener('click', () => {
             pet.vx = 0;
             pet.state = pick === ROW.WAVE ? 'wave' : (pick === ROW.SPECIAL1 ? 'special1' : 'special2');
             pet.stateUntil = now + 1850;
-            const icon = pick === ROW.WAVE ? '✨' : (pet.id === 'mordekaiser' ? '⚡' : '🌪️');
+            const icon = pick === ROW.WAVE ? '✨' : (pet.fightEmoji || '⚡');
             spawnProp(icon, pet.x + pet.facing * 12, pet.y + 4, '#8ee8ff');
         }
     }
@@ -2884,6 +2954,67 @@ overlay.addEventListener('click', () => {
     window.addEventListener('pointercancel', endPetPointer, { passive: true });
 
     let lastTs = performance.now();
+
+    function isGroundedBrawlCandidate(pet, now) {
+        return (
+            pet.state !== 'waiting' &&
+            pet.state !== 'descending' &&
+            pet.state !== 'grabbed' &&
+            pet.state !== 'thrown' &&
+            pet.state !== 'sleep' &&
+            pet.state !== 'fight' &&
+            now >= pet.fightCooldownUntil
+        );
+    }
+
+    function updateBrawlDetection(now, dt, size) {
+        const candidates = pets.filter(p => isGroundedBrawlCandidate(p, now));
+        const proximityDist = size * 1.15; // ~95px desktop, ~80px mobile
+
+        candidates.forEach(pet => {
+            const nearby = candidates.filter(other =>
+                other !== pet &&
+                other.surfaceId === pet.surfaceId &&
+                Math.abs(other.x - pet.x) <= proximityDist
+            );
+            if (nearby.length >= 1) {
+                pet.nearTime += dt;
+            } else {
+                pet.nearTime = Math.max(0, pet.nearTime - dt * 1.6);
+            }
+        });
+
+        // Trigger brawl whenever >= 2 pets (excluding Oneko) stay close together for ~2.3s
+        const trigger = candidates.find(p => p.nearTime >= 2.3);
+        if (!trigger) return;
+
+        const fighters = candidates.filter(other =>
+            other.surfaceId === trigger.surfaceId &&
+            Math.abs(other.x - trigger.x) <= proximityDist * 1.35
+        );
+        if (fighters.length < 2) return;
+
+        const centerX = fighters.reduce((sum, f) => sum + f.x, 0) / fighters.length;
+        const duration = 3400;
+
+        fighters.forEach((f, idx) => {
+            f.state = 'fight';
+            f.vx = 0;
+            f.nearTime = 0;
+            f.fightCenterX = centerX;
+            f.fightUntil = now + duration;
+            f.fightLastSparkAt = now - 200;
+            f.boombox.classList.remove('show');
+            if (Math.abs(f.x - centerX) > 4) {
+                f.facing = f.x < centerX ? 1 : -1;
+            } else {
+                f.facing = idx % 2 === 0 ? 1 : -1;
+            }
+            spawnProp('💢', f.x, f.y - 6, '#ff5e6c');
+        });
+        spawnBrawlCloud(centerX, trigger.y + size * 0.55);
+        spawnProp('⚔️', centerX, trigger.y + 4, '#ffd166');
+    }
 
     function tick(now) {
         const dt = Math.min((now - lastTs) / 1000, 0.05);
@@ -2898,15 +3029,20 @@ overlay.addEventListener('click', () => {
         const size = getPetSize();
         const surfaces = getSurfaces(size);
         const halfW = size * 0.5;
+        const elevatedSurfaces = [surfaces.card, surfaces.discord].filter(Boolean);
+
+        updateBrawlDetection(now, dt, size);
 
         pets.forEach(pet => {
             if (pet.state === 'waiting') return;
             pet.animTime += dt;
             pet.squash = Math.max(0, pet.squash - dt * 4.5);
+            pet.lungeX = 0;
 
             if (pet.state === 'descending') {
                 pet.swayPhase += dt * 2.6;
-                const target = (pet.surfaceId === 'card' && surfaces.card) ? surfaces.card : surfaces.floor;
+                const target = resolveSurfaceById(surfaces, pet.surfaceId);
+                pet.surfaceId = target.id;
                 pet.x = Math.max(halfW + 6, Math.min(surfaces.vw - halfW - 6, pet.baseX + Math.sin(pet.swayPhase) * 28));
                 pet.y += pet.vy * dt;
                 pet.dragTilt = Math.cos(pet.swayPhase) * 10;
@@ -2927,10 +3063,12 @@ overlay.addEventListener('click', () => {
                     pet.stateUntil = now + 1800;
                 }
             } else if (pet.state === 'grabbed') {
+                pet.nearTime = 0;
                 const col = Math.floor(pet.animTime * 7) % 4;
                 setSpriteCell(pet, ROW.HANG, col);
                 pet.boombox.classList.remove('show');
             } else if (pet.state === 'thrown') {
+                pet.nearTime = 0;
                 const prevY = pet.y;
                 pet.vy += 1350 * dt;
                 pet.x += pet.vx * dt;
@@ -2960,36 +3098,39 @@ overlay.addEventListener('click', () => {
                     pet.squash = 0.2;
                 }
 
-                // Landing on top of #profile-card if falling onto its top border
-                let landedOnCard = false;
-                if (
-                    surfaces.card &&
-                    pet.vy > 0 &&
-                    pet.x >= surfaces.card.minX - 10 &&
-                    pet.x <= surfaces.card.maxX + 10 &&
-                    prevY <= surfaces.card.y + 16 &&
-                    pet.y >= surfaces.card.y
-                ) {
-                    pet.y = surfaces.card.y;
-                    pet.x = Math.max(surfaces.card.minX, Math.min(surfaces.card.maxX, pet.x));
-                    if (pet.vy > 220) {
-                        if (pet.vy > 520) spawnProp('💥', pet.x, pet.y + size - 10, '#ffd166');
-                        pet.vy = -pet.vy * 0.44;
-                        pet.vx *= 0.72;
-                        pet.squash = 0.28;
-                    } else {
-                        pet.surfaceId = 'card';
-                        pet.vy = 0;
-                        pet.vx = 0;
-                        pet.squash = 0.18;
-                        pet.state = 'idle';
-                        pet.stateUntil = now + 900;
-                        landedOnCard = true;
+                // Check landing on elevated surfaces (#profile-card top AND #discord-strip top!)
+                let landedElevated = false;
+                if (pet.vy > 0) {
+                    for (const surf of elevatedSurfaces) {
+                        if (
+                            pet.x >= surf.minX - 10 &&
+                            pet.x <= surf.maxX + 10 &&
+                            prevY <= surf.y + 18 &&
+                            pet.y >= surf.y
+                        ) {
+                            pet.y = surf.y;
+                            pet.x = Math.max(surf.minX, Math.min(surf.maxX, pet.x));
+                            if (pet.vy > 220) {
+                                if (pet.vy > 520) spawnProp('💥', pet.x, pet.y + size - 10, '#ffd166');
+                                pet.vy = -pet.vy * 0.44;
+                                pet.vx *= 0.72;
+                                pet.squash = 0.28;
+                            } else {
+                                pet.surfaceId = surf.id;
+                                pet.vy = 0;
+                                pet.vx = 0;
+                                pet.squash = 0.18;
+                                pet.state = 'idle';
+                                pet.stateUntil = now + 900;
+                            }
+                            landedElevated = true;
+                            break;
+                        }
                     }
                 }
 
-                // Bottom floor wall (works on both desktop and mobile!)
-                if (!landedOnCard && pet.y >= surfaces.floor.y) {
+                // Bottom floor wall (desktop & mobile)
+                if (!landedElevated && pet.y >= surfaces.floor.y) {
                     pet.y = surfaces.floor.y;
                     if (pet.vy > 180) {
                         if (pet.vy > 480) spawnProp('💥', pet.x, pet.y + size - 8, '#ffd166');
@@ -3012,9 +3153,43 @@ overlay.addEventListener('click', () => {
                 setSpriteCell(pet, ROW.HANG, col);
                 pet.dragTilt = Math.max(-22, Math.min(22, pet.vx * 0.035));
                 pet.boombox.classList.remove('show');
+            } else if (pet.state === 'fight') {
+                const surface = resolveSurfaceById(surfaces, pet.surfaceId);
+                pet.surfaceId = surface.id;
+                pet.y = surface.y;
+                pet.dragTilt = 0;
+                pet.boombox.classList.remove('show');
+
+                // Alternate Special 1 & Special 2 combat moves while lunging toward clash midpoint!
+                const phase = Math.floor(pet.animTime * 2.2) % 2;
+                const fightRow = phase === 0 ? ROW.SPECIAL1 : ROW.SPECIAL2;
+                const col = Math.floor(pet.animTime * 11) % 4;
+                setSpriteCell(pet, fightRow, col);
+                pet.lungeX = Math.sin(pet.animTime * 18) * 9 * pet.facing;
+
+                if (now - pet.fightLastSparkAt > 360) {
+                    pet.fightLastSparkAt = now;
+                    const clashX = (pet.x + pet.fightCenterX) * 0.5 + (Math.random() * 18 - 9);
+                    const clashY = pet.y + size * 0.45 + (Math.random() * 14 - 7);
+                    const sparks = ['💥', '✦', '⚡', pet.fightEmoji || '💢'];
+                    spawnProp(sparks[Math.floor(Math.random() * sparks.length)], clashX, clashY, '#ffd166');
+                    if (Math.random() < 0.55) spawnBrawlCloud(pet.fightCenterX, pet.y + size * 0.52);
+                }
+
+                if (now >= pet.fightUntil) {
+                    // Finish fight with a comic knockback hop separating the fighters!
+                    const awayDir = pet.x < pet.fightCenterX ? -1 : (pet.x > pet.fightCenterX ? 1 : (Math.random() < 0.5 ? -1 : 1));
+                    pet.fightCooldownUntil = now + 9000;
+                    pet.nearTime = 0;
+                    pet.vx = awayDir * (145 + Math.random() * 80);
+                    pet.vy = -(195 + Math.random() * 65);
+                    pet.facing = awayDir;
+                    pet.state = 'thrown';
+                    spawnProp('💨', pet.x, pet.y + size * 0.65, '#e8f5ff');
+                }
             } else {
-                // Grounded on either 'card' or 'floor'
-                const surface = (pet.surfaceId === 'card' && surfaces.card) ? surfaces.card : surfaces.floor;
+                // Grounded on 'card', 'discord', or 'floor'
+                const surface = resolveSurfaceById(surfaces, pet.surfaceId);
                 pet.surfaceId = surface.id;
                 pet.y = surface.y;
                 pet.dragTilt = 0;
@@ -3055,7 +3230,8 @@ overlay.addEventListener('click', () => {
 
                 const musicVibing = isMusicPlaying() && (
                     (pet.id === 'mordekaiser' && pet.state === 'special1') ||
-                    (pet.id === 'yasuo' && pet.state === 'wave')
+                    (pet.id === 'snowman' && pet.state === 'special2') ||
+                    ((pet.id === 'yasuo' || pet.id === 'itadori') && pet.state === 'wave')
                 );
                 if (musicVibing) {
                     pet.boombox.style.left = pet.facing > 0 ? '-24px' : 'auto';
@@ -3073,7 +3249,7 @@ overlay.addEventListener('click', () => {
 
             const sx = pet.facing * (1 + pet.squash * 0.45);
             const sy = 1 - pet.squash * 0.35;
-            pet.wrap.style.transform = `translate3d(${Math.round(pet.x - halfW)}px, ${Math.round(pet.y)}px, 0)`;
+            pet.wrap.style.transform = `translate3d(${Math.round(pet.x + pet.lungeX - halfW)}px, ${Math.round(pet.y)}px, 0)`;
             pet.sprite.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${pet.dragTilt.toFixed(1)}deg)`;
         });
     }
