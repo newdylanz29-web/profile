@@ -3,8 +3,15 @@
   "name": "profile",
   "main": "worker.js",
   "compatibility_date": "2026-07-08",
+  "keep_vars": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PROFILE_VIEWS",
+      "id": "8999ff14d065415a972f5faf9f211016"
+    }
+  ]
 }
