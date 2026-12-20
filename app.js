@@ -1027,7 +1027,7 @@ const effectSettingsItems = readArray('effects.settings', [
     { key: 'christmasTheme', label: 'Chủ đề Giáng sinh' },
     { key: 'frostGlass', label: 'Kính mờ sương (lau được)' },
     { key: 'profileEffect', label: 'Hiệu ứng hồ sơ Làng Chài' },
-    { key: 'cardPet', label: 'Pet Yasuo trên card' },
+    { key: 'cardPet', label: 'Pet Yasuo & Mordekaiser' },
     { key: 'aurora', label: 'Aurora nền' },
     { key: 'lightning', label: 'Sấm chớp' },
     { key: 'particles', label: 'Hiệu ứng khi click' },
@@ -2507,31 +2507,47 @@ function safePlay() {
         });
 }
 
+let startCardPetsEntrance = () => {};
+
 let hasEnteredProfile = false;
 overlay.addEventListener('click', () => {
     if (hasEnteredProfile) return; hasEnteredProfile = true; overlay.style.pointerEvents = 'none'; overlay.style.opacity = 0;
-    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); startFrostCondensation(true); playProfileCardEffect(true); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
+    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); startFrostCondensation(true); playProfileCardEffect(true); startCardPetsEntrance(); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
 });
 
 // ============================================================
-// INTERACTIVE CARD-PERCHING CHIBI YASUO PET (ZYO-STYLE MECHANICS)
+// INTERACTIVE DUAL PETS: YASUO & MORDEKAISER (4x8 SPRITES + PARACHUTE/BALLOONS + 4-WALL PHYSICS)
 // ============================================================
-(function initYasuoCardPet() {
+(function initInteractivePets() {
     const profileCard = document.getElementById('profile-card');
     if (!profileCard) return;
 
     const layer = document.createElement('div');
     layer.id = 'yasuo-pet-layer';
+    document.body.appendChild(layer);
 
-    const wrap = document.createElement('div');
-    wrap.className = 'yasuo-pet-wrap';
+    // 4 columns x 8 rows in pets/yasuo.png and pets/mordekaiser.png
+    const ROW = { IDLE: 0, WALK: 1, RUN: 2, SLEEP: 3, WAVE: 4, HANG: 5, SPECIAL1: 6, SPECIAL2: 7 };
+    const getPetSize = () => (window.innerWidth <= 768 ? 70 : 86);
 
-    const sprite = document.createElement('div');
-    sprite.className = 'yasuo-sprite';
+    const PARACHUTE_SVG = `<svg viewBox="0 0 76 62" width="76" height="62" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 30 C10 6, 66 6, 70 30 Z" fill="#ff5e6c" stroke="#1b1f2a" stroke-width="2.5"/>
+        <path d="M22 29 C24 10, 52 10, 54 29 Z" fill="#ffd166" stroke="#1b1f2a" stroke-width="2"/>
+        <path d="M33 29 C34 11, 42 11, 43 29 Z" fill="#7ce8ff"/>
+        <path d="M10 30 L34 58 M24 30 L36 58 M52 30 L40 58 M66 30 L42 58" stroke="#e9f2ff" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>`;
 
-    const boombox = document.createElement('div');
-    boombox.className = 'yasuo-boombox';
-    boombox.innerHTML = `<svg viewBox="0 0 32 24" width="30" height="24" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+    const BALLOONS_SVG = `<svg viewBox="0 0 76 68" width="76" height="68" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22 34 Q30 48 38 64 M38 28 Q38 46 38 64 M54 34 Q46 48 38 64" stroke="#eef5ff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <ellipse cx="21" cy="21" rx="12" ry="14" fill="#ff5e6c" stroke="#1b1f2a" stroke-width="2.2"/>
+        <ellipse cx="17" cy="16" rx="3" ry="5" fill="rgba(255,255,255,0.45)"/>
+        <ellipse cx="55" cy="21" rx="12" ry="14" fill="#5ce69a" stroke="#1b1f2a" stroke-width="2.2"/>
+        <ellipse cx="51" cy="16" rx="3" ry="5" fill="rgba(255,255,255,0.45)"/>
+        <ellipse cx="38" cy="16" rx="13" ry="15" fill="#70dcff" stroke="#1b1f2a" stroke-width="2.2"/>
+        <ellipse cx="34" cy="11" rx="3.2" ry="5.2" fill="rgba(255,255,255,0.5)"/>
+    </svg>`;
+
+    const BOOMBOX_SVG = `<svg viewBox="0 0 32 24" width="30" height="24" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
         <rect x="8" y="2" width="16" height="2" fill="#2c2f38"/>
         <rect x="7" y="4" width="2" height="4" fill="#2c2f38"/>
         <rect x="23" y="4" width="2" height="4" fill="#2c2f38"/>
@@ -2546,57 +2562,6 @@ overlay.addEventListener('click', () => {
         <rect x="13" y="13" width="6" height="5" fill="#232833"/>
         <rect x="14" y="14" width="4" height="2" fill="#7be8ff"/>
     </svg>`;
-
-    wrap.appendChild(sprite);
-    wrap.appendChild(boombox);
-    layer.appendChild(wrap);
-    document.body.appendChild(layer);
-
-    // Frame indices in pets/yasuo-sheet.png (8 horizontal frames)
-    const FRAME = { IDLE: 0, WALK1: 1, WALK2: 2, RUN: 3, LIE: 4, MUSIC: 5, ANGRY: 6, GRABBED: 7 };
-    const getPetSize = () => (window.innerWidth <= 768 ? 66 : 82);
-
-    let x = window.innerWidth / 2;
-    let y = 120;
-    let vx = 0;
-    let vy = 0;
-    let facing = 1; // 1 = right, -1 = left
-    let state = 'idle'; // idle | walk | run | lie | music | angry | grabbed | falling
-    let stateUntil = 0;
-    let animTick = 0;
-    let lastTs = performance.now();
-    let initializedPos = false;
-    let lastNoteAt = 0;
-
-    // Drag / click state
-    let pointerDown = false;
-    let dragging = false;
-    let pointerId = null;
-    let downX = 0;
-    let downY = 0;
-    let dragOffsetX = 0;
-    let dragOffsetY = 0;
-    let lastPointerX = 0;
-    let lastPointerY = 0;
-    let dragTilt = 0;
-
-    function getSurface() {
-        const rect = profileCard.getBoundingClientRect();
-        if (!rect || rect.width < 60 || rect.height < 60) return null;
-        const size = getPetSize();
-        const pad = Math.min(34, rect.width * 0.12);
-        return {
-            minX: rect.left + pad,
-            maxX: rect.right - pad,
-            groundY: rect.top - size + 7,
-            rect
-        };
-    }
-
-    function setFrame(frameIdx) {
-        const pct = (frameIdx / 7) * 100;
-        sprite.style.backgroundPosition = `${pct}% 0%`;
-    }
 
     function spawnProp(symbol, px, py, color = '#fff') {
         const el = document.createElement('div');
@@ -2621,116 +2586,304 @@ overlay.addEventListener('click', () => {
         setTimeout(() => el.remove(), 1380);
     }
 
+    function releaseLandingGear(svgHtml, px, py) {
+        const el = document.createElement('div');
+        el.className = 'pet-gear-release';
+        el.innerHTML = svgHtml;
+        el.style.left = `${px}px`;
+        el.style.top = `${py}px`;
+        el.style.setProperty('--drift', `${Math.round((Math.random() - 0.5) * 60)}px`);
+        el.style.setProperty('--spin', `${Math.round((Math.random() - 0.5) * 34)}deg`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1380);
+    }
+
     function isMusicPlaying() {
         return Boolean(currentAudio && !currentAudio.paused && !currentAudio.ended);
     }
 
-    function pickNextState(now, surface) {
+    function getSurfaces(size) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const floor = {
+            id: 'floor',
+            minX: size * 0.5 + 8,
+            maxX: Math.max(size * 0.5 + 10, vw - size * 0.5 - 8),
+            y: vh - size + 3
+        };
+        const rect = profileCard.getBoundingClientRect();
+        let cardSurface = null;
+        if (rect && rect.width >= 100 && rect.height >= 80 && rect.top >= size * 0.45 && rect.top < vh - size * 0.6) {
+            const pad = Math.min(34, rect.width * 0.12);
+            cardSurface = {
+                id: 'card',
+                minX: rect.left + pad,
+                maxX: rect.right - pad,
+                y: rect.top - size + 6,
+                rect
+            };
+        }
+        return { floor, card: cardSurface, vw, vh };
+    }
+
+    function createPet(cfg) {
+        const wrap = document.createElement('div');
+        wrap.className = 'yasuo-pet-wrap';
+        wrap.style.visibility = 'hidden';
+
+        const gear = document.createElement('div');
+        gear.className = 'pet-gear';
+        gear.innerHTML = cfg.gear === 'parachute' ? PARACHUTE_SVG : BALLOONS_SVG;
+
+        const sprite = document.createElement('div');
+        sprite.className = 'yasuo-sprite';
+        sprite.style.backgroundImage = `url('${cfg.sheet}')`;
+
+        const boombox = document.createElement('div');
+        boombox.className = 'yasuo-boombox';
+        boombox.innerHTML = BOOMBOX_SVG;
+
+        wrap.append(gear, sprite, boombox);
+        layer.appendChild(wrap);
+
+        return {
+            ...cfg,
+            wrap,
+            gearEl: gear,
+            sprite,
+            boombox,
+            gearSvg: cfg.gear === 'parachute' ? PARACHUTE_SVG : BALLOONS_SVG,
+            x: window.innerWidth * cfg.startRatio,
+            y: -140,
+            vx: 0,
+            vy: 0,
+            facing: cfg.initialFacing,
+            surfaceId: cfg.preferredSurface,
+            state: 'waiting', // waiting | descending | idle | walk | run | sleep | wave | special1 | special2 | grabbed | thrown
+            stateUntil: 0,
+            animTime: Math.random() * 10,
+            swayPhase: Math.random() * Math.PI * 2,
+            lastNoteAt: 0,
+            dragTilt: 0,
+            squash: 0,
+            baseX: 0
+        };
+    }
+
+    const pets = [
+        createPet({
+            id: 'yasuo',
+            sheet: 'pets/yasuo.png',
+            gear: 'parachute',
+            preferredSurface: 'card',
+            startRatio: 0.44,
+            launchDelayMs: 250,
+            initialFacing: 1,
+            musicRow: ROW.WAVE,
+            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE]
+        }),
+        createPet({
+            id: 'mordekaiser',
+            sheet: 'pets/mordekaiser.png',
+            gear: 'balloons',
+            preferredSurface: 'floor',
+            startRatio: 0.62,
+            launchDelayMs: 850,
+            initialFacing: -1,
+            musicRow: ROW.SPECIAL1, // Mordekaiser metal guitar solo!
+            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE]
+        })
+    ];
+
+    function setSpriteCell(pet, row, col) {
+        const colPct = (col / 3) * 100;
+        const rowPct = (row / 7) * 100;
+        pet.sprite.style.backgroundPosition = `${colPct}% ${rowPct}%`;
+    }
+
+    function launchPetEntrance(pet) {
+        const size = getPetSize();
+        const surfaces = getSurfaces(size);
+        const target = (pet.preferredSurface === 'card' && surfaces.card) ? surfaces.card : surfaces.floor;
+        pet.surfaceId = target.id;
+        pet.baseX = target.minX + (target.maxX - target.minX) * (pet.id === 'yasuo' ? 0.34 : 0.72);
+        pet.x = pet.baseX;
+        pet.y = -size - 48;
+        pet.vx = 0;
+        pet.vy = pet.gear === 'parachute' ? 92 : 78;
+        pet.state = 'descending';
+        pet.wrap.style.visibility = 'visible';
+        pet.gearEl.classList.add('active');
+    }
+
+    let entranceTriggered = false;
+    startCardPetsEntrance = () => {
+        if (entranceTriggered) return;
+        entranceTriggered = true;
+        pets.forEach(pet => {
+            setTimeout(() => launchPetEntrance(pet), pet.launchDelayMs);
+        });
+    };
+
+    function pickNextState(pet, now, surface) {
         const roll = Math.random();
-        if (isMusicPlaying() && roll < 0.34) {
-            state = 'music';
-            vx = 0;
-            stateUntil = now + 4200 + Math.random() * 3200;
+        if (isMusicPlaying() && roll < 0.36) {
+            pet.state = pet.musicRow === ROW.SPECIAL1 ? 'special1' : 'wave';
+            pet.vx = 0;
+            pet.stateUntil = now + 4000 + Math.random() * 2800;
             return;
         }
-        if (roll < 0.28) {
-            state = 'idle';
-            vx = 0;
-            stateUntil = now + 1800 + Math.random() * 2400;
-        } else if (roll < 0.62) {
-            state = 'walk';
+        if (roll < 0.24) {
+            pet.state = 'idle';
+            pet.vx = 0;
+            pet.stateUntil = now + 1800 + Math.random() * 2400;
+        } else if (roll < 0.54) {
+            pet.state = 'walk';
             const span = surface.maxX - surface.minX;
-            if (x < surface.minX + span * 0.2) facing = 1;
-            else if (x > surface.maxX - span * 0.2) facing = -1;
-            else facing = Math.random() < 0.5 ? -1 : 1;
-            vx = facing * (46 + Math.random() * 26);
-            stateUntil = now + 2000 + Math.random() * 2600;
-        } else if (roll < 0.82) {
-            state = 'run';
+            if (pet.x < surface.minX + span * 0.2) pet.facing = 1;
+            else if (pet.x > surface.maxX - span * 0.2) pet.facing = -1;
+            else pet.facing = Math.random() < 0.5 ? -1 : 1;
+            pet.vx = pet.facing * (48 + Math.random() * 26);
+            pet.stateUntil = now + 2200 + Math.random() * 2800;
+        } else if (roll < 0.72) {
+            pet.state = 'run';
             const span = surface.maxX - surface.minX;
-            if (x < surface.minX + span * 0.3) facing = 1;
-            else if (x > surface.maxX - span * 0.3) facing = -1;
-            else facing = Math.random() < 0.5 ? -1 : 1;
-            vx = facing * (125 + Math.random() * 45);
-            stateUntil = now + 1100 + Math.random() * 1300;
+            if (pet.x < surface.minX + span * 0.25) pet.facing = 1;
+            else if (pet.x > surface.maxX - span * 0.25) pet.facing = -1;
+            else pet.facing = Math.random() < 0.5 ? -1 : 1;
+            pet.vx = pet.facing * (128 + Math.random() * 44);
+            pet.stateUntil = now + 1200 + Math.random() * 1400;
+        } else if (roll < 0.84) {
+            pet.state = 'sleep';
+            pet.vx = 0;
+            pet.stateUntil = now + 3800 + Math.random() * 3200;
+        } else if (roll < 0.92) {
+            pet.state = 'special1';
+            pet.vx = 0;
+            pet.stateUntil = now + 1900 + Math.random() * 1200;
         } else {
-            state = 'lie';
-            vx = 0;
-            stateUntil = now + 3600 + Math.random() * 3000;
+            pet.state = 'special2';
+            pet.vx = 0;
+            pet.stateUntil = now + 1800 + Math.random() * 1000;
         }
     }
 
-    function hitTestPet(clientX, clientY) {
-        if (!isEffectEnabled('cardPet') || !document.body.classList.contains('profile-ready')) return false;
+    // Shared drag / throw pointer tracking across both pets
+    let activePet = null;
+    let pointerId = null;
+    let dragging = false;
+    let downX = 0;
+    let downY = 0;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let lastPx = 0;
+    let lastPy = 0;
+    let lastPTime = 0;
+    let velHistX = 0;
+    let velHistY = 0;
+
+    function findPetAt(clientX, clientY) {
+        if (!isEffectEnabled('cardPet') || !document.body.classList.contains('profile-ready')) return null;
         const size = getPetSize();
-        const left = x - size / 2;
-        const top = y;
-        return clientX >= left - 6 && clientX <= left + size + 6 && clientY >= top - 4 && clientY <= top + size + 6;
+        for (let i = pets.length - 1; i >= 0; i--) {
+            const p = pets[i];
+            if (p.state === 'waiting') continue;
+            const left = p.x - size / 2;
+            const top = p.y;
+            if (clientX >= left - 6 && clientX <= left + size + 6 && clientY >= top - 4 && clientY <= top + size + 6) {
+                return p;
+            }
+        }
+        return null;
     }
 
     window.addEventListener('pointerdown', (e) => {
         if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-        if (!hitTestPet(e.clientX, e.clientY)) return;
-        pointerDown = true;
-        dragging = false;
+        const hit = findPetAt(e.clientX, e.clientY);
+        if (!hit) return;
+        activePet = hit;
         pointerId = e.pointerId;
+        dragging = false;
         downX = e.clientX;
         downY = e.clientY;
-        lastPointerX = e.clientX;
-        lastPointerY = e.clientY;
-        dragOffsetX = x - e.clientX;
-        dragOffsetY = y - e.clientY;
-        dragTilt = 0;
+        lastPx = e.clientX;
+        lastPy = e.clientY;
+        lastPTime = performance.now();
+        velHistX = 0;
+        velHistY = 0;
+        dragOffsetX = hit.x - e.clientX;
+        dragOffsetY = hit.y - e.clientY;
     }, { passive: true });
 
     window.addEventListener('pointermove', (e) => {
-        if (!pointerDown || e.pointerId !== pointerId) return;
+        if (!activePet || e.pointerId !== pointerId) return;
+        const now = performance.now();
         const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
         if (!dragging && dist > 8) {
             dragging = true;
-            state = 'grabbed';
-            vx = 0;
-            vy = 0;
-            boombox.classList.remove('show');
-            spawnProp('❗', x, y - 4, '#ffd166');
+            if (activePet.state === 'descending') {
+                activePet.gearEl.classList.remove('active');
+                releaseLandingGear(activePet.gearSvg, activePet.x, activePet.y - 44);
+            }
+            activePet.state = 'grabbed';
+            activePet.vx = 0;
+            activePet.vy = 0;
+            activePet.boombox.classList.remove('show');
+            spawnProp('❗', activePet.x, activePet.y - 4, '#ffd166');
         }
         if (dragging) {
-            const dx = e.clientX - lastPointerX;
-            const dy = e.clientY - lastPointerY;
-            x = e.clientX + dragOffsetX;
-            y = e.clientY + dragOffsetY;
-            vx = Math.max(-520, Math.min(520, dx * 28));
-            vy = Math.max(-520, Math.min(420, dy * 28));
-            dragTilt = Math.max(-24, Math.min(24, dx * 1.6));
-            lastPointerX = e.clientX;
-            lastPointerY = e.clientY;
+            const dt = Math.max(0.008, (now - lastPTime) / 1000);
+            const size = getPetSize();
+            const dx = e.clientX - lastPx;
+            const dy = e.clientY - lastPy;
+            activePet.x = Math.max(size * 0.5, Math.min(window.innerWidth - size * 0.5, e.clientX + dragOffsetX));
+            activePet.y = Math.max(4, Math.min(window.innerHeight - size + 3, e.clientY + dragOffsetY));
+            // Smooth throw velocity estimator
+            velHistX = velHistX * 0.45 + (dx / dt) * 0.55;
+            velHistY = velHistY * 0.45 + (dy / dt) * 0.55;
+            activePet.dragTilt = Math.max(-28, Math.min(28, dx * 1.8));
+            if (Math.abs(dx) > 1.5) activePet.facing = dx > 0 ? 1 : -1;
+            lastPx = e.clientX;
+            lastPy = e.clientY;
+            lastPTime = now;
         }
     }, { passive: true });
 
-    function finishPointer(e) {
-        if (!pointerDown || (e && e.pointerId !== undefined && e.pointerId !== pointerId)) return;
-        pointerDown = false;
+    function endPetPointer(e) {
+        if (!activePet || (e && e.pointerId !== undefined && e.pointerId !== pointerId)) return;
+        const pet = activePet;
+        activePet = null;
         pointerId = null;
         if (dragging) {
             dragging = false;
-            state = 'falling';
-            dragTilt = 0;
+            pet.vx = Math.max(-1350, Math.min(1350, velHistX));
+            pet.vy = Math.max(-1200, Math.min(1100, velHistY));
+            pet.dragTilt = 0;
+            pet.state = 'thrown';
         } else {
-            // Clicked / tapped Yasuo -> angry slash or playful reaction!
-            const now = performance.now();
-            const isHappy = Math.random() < 0.25;
-            state = isHappy ? 'music' : 'angry';
-            vx = 0;
-            stateUntil = now + (isHappy ? 2200 : 1250);
-            spawnProp(isHappy ? '💙' : '💢', x + facing * 12, y + 6, isHappy ? '#70e1ff' : '#ff5e6c');
-            if (!isHappy) {
-                spawnProp('✦', x + facing * 26, y + 26, '#bfefff');
+            if (pet.state === 'descending') {
+                // Clicking parachute/balloons mid-air pops them early and drops the pet!
+                pet.gearEl.classList.remove('active');
+                releaseLandingGear(pet.gearSvg, pet.x, pet.y - 44);
+                spawnProp('💥', pet.x, pet.y - 24, '#ffd166');
+                pet.state = 'thrown';
+                pet.vy = 60;
+                return;
             }
+            const now = performance.now();
+            const pick = pet.clickRows[Math.floor(Math.random() * pet.clickRows.length)];
+            pet.vx = 0;
+            pet.state = pick === ROW.WAVE ? 'wave' : (pick === ROW.SPECIAL1 ? 'special1' : 'special2');
+            pet.stateUntil = now + 1850;
+            const icon = pick === ROW.WAVE ? '✨' : (pet.id === 'mordekaiser' ? '⚡' : '🌪️');
+            spawnProp(icon, pet.x + pet.facing * 12, pet.y + 4, '#8ee8ff');
         }
     }
 
-    window.addEventListener('pointerup', finishPointer, { passive: true });
-    window.addEventListener('pointercancel', finishPointer, { passive: true });
+    window.addEventListener('pointerup', endPetPointer, { passive: true });
+    window.addEventListener('pointercancel', endPetPointer, { passive: true });
+
+    let lastTs = performance.now();
 
     function tick(now) {
         const dt = Math.min((now - lastTs) / 1000, 0.05);
@@ -2738,120 +2891,191 @@ overlay.addEventListener('click', () => {
         requestAnimationFrame(tick);
 
         if (!isEffectEnabled('cardPet') || !document.body.classList.contains('profile-ready')) {
-            boombox.classList.remove('show');
+            pets.forEach(p => p.boombox.classList.remove('show'));
             return;
         }
 
-        const surface = getSurface();
-        if (!surface) return;
         const size = getPetSize();
+        const surfaces = getSurfaces(size);
+        const halfW = size * 0.5;
 
-        if (!initializedPos) {
-            x = surface.minX + (surface.maxX - surface.minX) * 0.28;
-            y = surface.groundY;
-            stateUntil = now + 2200;
-            initializedPos = true;
-        }
+        pets.forEach(pet => {
+            if (pet.state === 'waiting') return;
+            pet.animTime += dt;
+            pet.squash = Math.max(0, pet.squash - dt * 4.5);
 
-        animTick += dt;
+            if (pet.state === 'descending') {
+                pet.swayPhase += dt * 2.6;
+                const target = (pet.surfaceId === 'card' && surfaces.card) ? surfaces.card : surfaces.floor;
+                pet.x = Math.max(halfW + 6, Math.min(surfaces.vw - halfW - 6, pet.baseX + Math.sin(pet.swayPhase) * 28));
+                pet.y += pet.vy * dt;
+                pet.dragTilt = Math.cos(pet.swayPhase) * 10;
 
-        if (state === 'grabbed') {
-            setFrame(FRAME.GRABBED);
-            boombox.classList.remove('show');
-        } else if (state === 'falling') {
-            vy += 1250 * dt;
-            x += vx * dt;
-            y += vy * dt;
-            vx *= 0.99;
+                const col = Math.floor(pet.animTime * 5) % 4;
+                setSpriteCell(pet, ROW.HANG, col);
 
-            // Bounce gently off screen edges
-            if (x < size * 0.5) { x = size * 0.5; vx = Math.abs(vx) * 0.55; }
-            if (x > window.innerWidth - size * 0.5) { x = window.innerWidth - size * 0.5; vx = -Math.abs(vx) * 0.55; }
-
-            // Land on top of profile card if falling across its top border
-            if (vy >= 0 && x >= surface.minX - 18 && x <= surface.maxX + 18 && y >= surface.groundY - 12 && y <= surface.groundY + 42) {
-                x = Math.max(surface.minX, Math.min(surface.maxX, x));
-                y = surface.groundY;
-                vx = 0;
-                vy = 0;
-                state = 'idle';
-                stateUntil = now + 1100;
-                spawnProp('✦', x, y + size - 14, '#d9f4ff');
-            } else if (y > window.innerHeight - size + 6) {
-                // Dropped past the card: bounce back up gracefully onto the card's top edge!
-                x = Math.max(surface.minX, Math.min(surface.maxX, x));
-                y = surface.groundY;
-                vx = 0;
-                vy = 0;
-                state = 'angry';
-                stateUntil = now + 1100;
-                spawnProp('💢', x, y + 6, '#ff5e6c');
-            }
-            setFrame(FRAME.GRABBED);
-            boombox.classList.remove('show');
-        } else {
-            // Perched on top edge of #profile-card
-            y = surface.groundY;
-            if (state === 'walk' || state === 'run') {
-                x += vx * dt;
-                if (x <= surface.minX) {
-                    x = surface.minX;
-                    facing = 1;
-                    vx = Math.abs(vx);
-                } else if (x >= surface.maxX) {
-                    x = surface.maxX;
-                    facing = -1;
-                    vx = -Math.abs(vx);
+                if (pet.y >= target.y) {
+                    pet.y = target.y;
+                    pet.x = Math.max(target.minX, Math.min(target.maxX, pet.x));
+                    pet.vy = 0;
+                    pet.dragTilt = 0;
+                    pet.squash = 0.24;
+                    pet.gearEl.classList.remove('active');
+                    releaseLandingGear(pet.gearSvg, pet.x, pet.y - 46);
+                    spawnProp(pet.gear === 'balloons' ? '🎈' : '✨', pet.x, pet.y - 12, '#ffd166');
+                    pet.state = 'wave';
+                    pet.stateUntil = now + 1800;
                 }
+            } else if (pet.state === 'grabbed') {
+                const col = Math.floor(pet.animTime * 7) % 4;
+                setSpriteCell(pet, ROW.HANG, col);
+                pet.boombox.classList.remove('show');
+            } else if (pet.state === 'thrown') {
+                const prevY = pet.y;
+                pet.vy += 1350 * dt;
+                pet.x += pet.vx * dt;
+                pet.y += pet.vy * dt;
+                pet.vx *= Math.pow(0.992, dt * 60);
+
+                // Left & Right solid walls with elastic bounce
+                if (pet.x < halfW + 4) {
+                    pet.x = halfW + 4;
+                    if (Math.abs(pet.vx) > 300) spawnProp('💥', halfW + 10, pet.y + size * 0.45, '#ffd166');
+                    pet.vx = Math.abs(pet.vx) * 0.72;
+                    pet.facing = 1;
+                    pet.squash = 0.22;
+                } else if (pet.x > surfaces.vw - halfW - 4) {
+                    pet.x = surfaces.vw - halfW - 4;
+                    if (Math.abs(pet.vx) > 300) spawnProp('💥', surfaces.vw - halfW - 10, pet.y + size * 0.45, '#ffd166');
+                    pet.vx = -Math.abs(pet.vx) * 0.72;
+                    pet.facing = -1;
+                    pet.squash = 0.22;
+                }
+
+                // Top ceiling wall with elastic bounce
+                if (pet.y < 4) {
+                    pet.y = 4;
+                    if (Math.abs(pet.vy) > 260) spawnProp('💥', pet.x, 16, '#ffd166');
+                    pet.vy = Math.abs(pet.vy) * 0.68;
+                    pet.squash = 0.2;
+                }
+
+                // Landing on top of #profile-card if falling onto its top border
+                let landedOnCard = false;
+                if (
+                    surfaces.card &&
+                    pet.vy > 0 &&
+                    pet.x >= surfaces.card.minX - 10 &&
+                    pet.x <= surfaces.card.maxX + 10 &&
+                    prevY <= surfaces.card.y + 16 &&
+                    pet.y >= surfaces.card.y
+                ) {
+                    pet.y = surfaces.card.y;
+                    pet.x = Math.max(surfaces.card.minX, Math.min(surfaces.card.maxX, pet.x));
+                    if (pet.vy > 220) {
+                        if (pet.vy > 520) spawnProp('💥', pet.x, pet.y + size - 10, '#ffd166');
+                        pet.vy = -pet.vy * 0.44;
+                        pet.vx *= 0.72;
+                        pet.squash = 0.28;
+                    } else {
+                        pet.surfaceId = 'card';
+                        pet.vy = 0;
+                        pet.vx = 0;
+                        pet.squash = 0.18;
+                        pet.state = 'idle';
+                        pet.stateUntil = now + 900;
+                        landedOnCard = true;
+                    }
+                }
+
+                // Bottom floor wall (works on both desktop and mobile!)
+                if (!landedOnCard && pet.y >= surfaces.floor.y) {
+                    pet.y = surfaces.floor.y;
+                    if (pet.vy > 180) {
+                        if (pet.vy > 480) spawnProp('💥', pet.x, pet.y + size - 8, '#ffd166');
+                        pet.vy = -pet.vy * 0.5;
+                        pet.vx *= 0.74;
+                        pet.squash = 0.28;
+                    } else {
+                        pet.surfaceId = 'floor';
+                        pet.vy = 0;
+                        pet.vx *= 0.7;
+                        if (Math.abs(pet.vx) < 28) {
+                            pet.vx = 0;
+                            pet.state = 'idle';
+                            pet.stateUntil = now + 950;
+                        }
+                    }
+                }
+
+                const col = Math.floor(pet.animTime * 8) % 4;
+                setSpriteCell(pet, ROW.HANG, col);
+                pet.dragTilt = Math.max(-22, Math.min(22, pet.vx * 0.035));
+                pet.boombox.classList.remove('show');
             } else {
-                x = Math.max(surface.minX, Math.min(surface.maxX, x));
-            }
+                // Grounded on either 'card' or 'floor'
+                const surface = (pet.surfaceId === 'card' && surfaces.card) ? surfaces.card : surfaces.floor;
+                pet.surfaceId = surface.id;
+                pet.y = surface.y;
+                pet.dragTilt = 0;
 
-            if (now >= stateUntil) {
-                pickNextState(now, surface);
-            }
+                if (pet.state === 'walk' || pet.state === 'run') {
+                    pet.x += pet.vx * dt;
+                    if (pet.x <= surface.minX) {
+                        pet.x = surface.minX;
+                        pet.facing = 1;
+                        pet.vx = Math.abs(pet.vx);
+                    } else if (pet.x >= surface.maxX) {
+                        pet.x = surface.maxX;
+                        pet.facing = -1;
+                        pet.vx = -Math.abs(pet.vx);
+                    }
+                } else {
+                    pet.x = Math.max(surface.minX, Math.min(surface.maxX, pet.x));
+                }
 
-            if (state === 'music' && !isMusicPlaying() && stateUntil - now > 1800) {
-                state = 'idle';
-                stateUntil = now + 1400;
-            }
+                if (now >= pet.stateUntil) {
+                    pickNextState(pet, now, surface);
+                }
 
-            if (state === 'idle') {
-                setFrame(FRAME.IDLE);
-            } else if (state === 'walk') {
-                const cycle = [FRAME.WALK1, FRAME.IDLE, FRAME.WALK2, FRAME.IDLE];
-                setFrame(cycle[Math.floor(animTick * 6) % cycle.length]);
-            } else if (state === 'run') {
-                const cycle = [FRAME.RUN, FRAME.WALK2, FRAME.RUN, FRAME.WALK1];
-                setFrame(cycle[Math.floor(animTick * 10) % cycle.length]);
-            } else if (state === 'lie') {
-                setFrame(FRAME.LIE);
-            } else if (state === 'angry') {
-                setFrame(FRAME.ANGRY);
-            } else if (state === 'music') {
-                setFrame(Math.floor(animTick * 4.5) % 2 === 0 ? FRAME.MUSIC : FRAME.IDLE);
-                if (now - lastNoteAt > 620) {
-                    lastNoteAt = now;
-                    const bx = x + (facing > 0 ? -size * 0.42 : size * 0.42);
-                    spawnMusicNote(bx, y + size * 0.35);
+                const rowMap = {
+                    idle: ROW.IDLE,
+                    walk: ROW.WALK,
+                    run: ROW.RUN,
+                    sleep: ROW.SLEEP,
+                    wave: ROW.WAVE,
+                    special1: ROW.SPECIAL1,
+                    special2: ROW.SPECIAL2
+                };
+                const fpsMap = { idle: 3.5, walk: 7, run: 11, sleep: 2.5, wave: 6.5, special1: 7.5, special2: 8 };
+                const row = rowMap[pet.state] ?? ROW.IDLE;
+                const fps = fpsMap[pet.state] || 5;
+                const col = Math.floor(pet.animTime * fps) % 4;
+                setSpriteCell(pet, row, col);
+
+                const musicVibing = isMusicPlaying() && (
+                    (pet.id === 'mordekaiser' && pet.state === 'special1') ||
+                    (pet.id === 'yasuo' && pet.state === 'wave')
+                );
+                if (musicVibing) {
+                    pet.boombox.style.left = pet.facing > 0 ? '-24px' : 'auto';
+                    pet.boombox.style.right = pet.facing > 0 ? 'auto' : '-24px';
+                    pet.boombox.classList.add('show');
+                    if (now - pet.lastNoteAt > 680) {
+                        pet.lastNoteAt = now;
+                        const bx = pet.x + (pet.facing > 0 ? -size * 0.42 : size * 0.42);
+                        spawnMusicNote(bx, pet.y + size * 0.35);
+                    }
+                } else {
+                    pet.boombox.classList.remove('show');
                 }
             }
 
-            if (state === 'music' && isMusicPlaying()) {
-                boombox.style.left = facing > 0 ? '-24px' : 'auto';
-                boombox.style.right = facing > 0 ? 'auto' : '-24px';
-                boombox.classList.add('show');
-            } else {
-                boombox.classList.remove('show');
-            }
-        }
-
-        const bob = (state === 'walk' || state === 'run')
-            ? -Math.abs(Math.sin(animTick * (state === 'run' ? 14 : 9))) * (state === 'run' ? 4 : 2.5)
-            : (state === 'music' ? -Math.abs(Math.sin(animTick * 7)) * 4 : 0);
-
-        wrap.style.transform = `translate3d(${Math.round(x - size / 2)}px, ${Math.round(y + bob)}px, 0)`;
-        sprite.style.transform = `scaleX(${facing}) rotate(${state === 'grabbed' ? dragTilt : 0}deg)`;
+            const sx = pet.facing * (1 + pet.squash * 0.45);
+            const sy = 1 - pet.squash * 0.35;
+            pet.wrap.style.transform = `translate3d(${Math.round(pet.x - halfW)}px, ${Math.round(pet.y)}px, 0)`;
+            pet.sprite.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${pet.dragTilt.toFixed(1)}deg)`;
+        });
     }
 
     requestAnimationFrame(tick);
