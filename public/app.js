@@ -982,7 +982,7 @@ function initChristmasLights() {
     }
 }
 
-let resetFrostGlassLayer = () => {};
+let startFrostCondensation = () => {};
 
 function applyEffectSettings() {
     window.effectSettings = effectSettings;
@@ -1002,7 +1002,7 @@ function applyEffectSettings() {
     if (!isEffectEnabled('lightning')) clearEffectCanvas('lightning-canvas');
     if (!isEffectEnabled('particles')) clearEffectCanvas('particle-canvas');
     if (!isEffectEnabled('frostGlass')) clearEffectCanvas('frost-canvas');
-    else resetFrostGlassLayer();
+    else if (document.body.classList.contains('profile-ready')) startFrostCondensation(false);
     const bubble = document.getElementById('oneko-bubble');
     if (!isEffectEnabled('oneko') && bubble) bubble.classList.remove('show');
 }
@@ -2051,11 +2051,27 @@ drawWeather();
         }
     }
 
-    function paintFullFrost() {
+    let frostStartedAt = 0;
+    let frostTickCount = 0;
+    let frostActive = false;
+
+    function clearFrost() {
         fCtx.globalCompositeOperation = 'source-over';
         fCtx.clearRect(0, 0, fW, fH);
-        if (!isEffectEnabled('frostGlass')) return;
-        fCtx.drawImage(fogSource, 0, 0);
+    }
+
+    function beginCondensation(forceRestart = true) {
+        if (!isEffectEnabled('frostGlass')) {
+            frostActive = false;
+            clearFrost();
+            return;
+        }
+        if (forceRestart || !frostActive) {
+            clearFrost();
+            frostStartedAt = performance.now();
+            frostTickCount = 0;
+            frostActive = true;
+        }
     }
 
     function resizeFrost() {
@@ -2064,16 +2080,20 @@ drawWeather();
         frostCanvas.width = fW;
         frostCanvas.height = fH;
         buildFogTexture(fW, fH);
-        paintFullFrost();
+        clearFrost();
+        if (frostActive && isEffectEnabled('frostGlass')) {
+            frostStartedAt = performance.now();
+            frostTickCount = 0;
+        }
     }
 
     function wipeAt(x, y, radius) {
         fCtx.save();
         fCtx.globalCompositeOperation = 'destination-out';
-        const grad = fCtx.createRadialGradient(x, y, radius * 0.22, x, y, radius);
+        const grad = fCtx.createRadialGradient(x, y, radius * 0.24, x, y, radius);
         grad.addColorStop(0, 'rgba(0, 0, 0, 0.96)');
-        grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.72)');
-        grad.addColorStop(0.82, 'rgba(0, 0, 0, 0.28)');
+        grad.addColorStop(0.58, 'rgba(0, 0, 0, 0.72)');
+        grad.addColorStop(0.84, 'rgba(0, 0, 0, 0.28)');
         grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         fCtx.fillStyle = grad;
         fCtx.beginPath();
@@ -2083,9 +2103,9 @@ drawWeather();
     }
 
     function handleWipeMove(x, y) {
-        if (!isEffectEnabled('frostGlass') || !document.body.classList.contains('profile-ready')) return;
+        if (!frostActive || !isEffectEnabled('frostGlass') || !document.body.classList.contains('profile-ready')) return;
         const now = performance.now();
-        const radius = window.innerWidth < 768 ? 92 : 118;
+        const radius = window.innerWidth < 768 ? 96 : 124;
         if (lastWipeX === null || now - lastMoveTime > 240) {
             wipeAt(x, y, radius);
         } else {
@@ -2124,17 +2144,22 @@ drawWeather();
         lastWipeY = null;
     }, { passive: true });
 
-    // Very gentle slow re-condensation like a cold winter glass window
+    // Gradual condensation: starts 100% clear on profile entry and slowly steams up over ~16-18s, then gently maintains.
     setInterval(() => {
-        if (!isEffectEnabled('frostGlass') || !document.body.classList.contains('profile-ready')) return;
+        if (!frostActive || !isEffectEnabled('frostGlass') || !document.body.classList.contains('profile-ready')) return;
+        frostTickCount += 1;
+        const elapsed = performance.now() - frostStartedAt;
+        const isInitialBuildup = elapsed < 18000;
+        if (!isInitialBuildup && frostTickCount % 2 !== 0) return;
+
         fCtx.save();
         fCtx.globalCompositeOperation = 'source-over';
-        fCtx.globalAlpha = 0.008;
+        fCtx.globalAlpha = isInitialBuildup ? 0.014 : 0.0045;
         fCtx.drawImage(fogSource, 0, 0);
         fCtx.restore();
-    }, 260);
+    }, 120);
 
-    resetFrostGlassLayer = paintFullFrost;
+    startFrostCondensation = beginCondensation;
     resizeFrost();
     window.addEventListener('resize', resizeFrost);
 })();
@@ -2333,7 +2358,7 @@ function safePlay() {
 let hasEnteredProfile = false;
 overlay.addEventListener('click', () => {
     if (hasEnteredProfile) return; hasEnteredProfile = true; overlay.style.pointerEvents = 'none'; overlay.style.opacity = 0;
-    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
+    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); startFrostCondensation(true); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
 });
 
 playBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!currentAudio || currentAudio.paused) safePlay(); else { currentAudio.pause(); setPlaying(false); } });
