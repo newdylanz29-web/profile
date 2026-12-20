@@ -16,8 +16,7 @@ const staticItems = [
     "background.mp4",
     "badges",
     "music",
-    "musicpt",
-    "picture"
+    "musicpt"
 ];
 
 rmSync(publicDir, { recursive: true, force: true });

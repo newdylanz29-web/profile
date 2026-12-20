@@ -1,6 +1,8 @@
 window.PROFILE_DATA = {
     document: {
-        title: "HolyFox | Profile",
+        title: "Profile | Dev by Duylam | ඞ | ",
+        titleMarquee: true,
+        titleSpeedMs: 260,
         icon: "avt.png",
         background: "background.gif",
         backgroundOptimized: "background.webp",
@@ -56,10 +58,7 @@ window.PROFILE_DATA = {
             { id: "bravery", label: "HypeSquad Bravery", imageUrl: "https://cdn.discordapp.com/badge-icons/8a88d63823d8a71cd5e390baa45efa02.png" },
             { id: "orbs_apprentice", label: "Orbs Apprentice", imageUrl: "https://cdn.discordapp.com/assets/content/615334270467aa3d5adc86cc67efee89f8380a87b945a96e89ec2eb37c27993d.png" },
             { id: "completed_quest", label: "Completed a Quest", imageUrl: "https://cdn.discordapp.com/badge-icons/7d9ae358c8c5e118768335dbe68b4fb8.png" },
-            { id: "streaming", label: "Streaming: Newcomer", imageUrl: "https://cdn.discordapp.com/assets/content/c56b451e3bf04181182c2529e9bd3659e569ea80f582858090007f0752401b38.svg" },
-            { id: "balance", label: "HypeSquad Balance", imageUrl: "https://cdn.discordapp.com/badge-icons/3aa41de486fa12454c3761e8e223442e.png" },
-            { id: "active_developer", label: "Active Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6bdc42827a38498929a4920da12695d9.png" },
-            { id: "early_developer", label: "Early Verified Bot Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6df5892e0f35b051f8b61eace34f4967.png" }
+            { id: "streaming", label: "Streaming: Newcomer", imageUrl: "https://cdn.discordapp.com/assets/content/c56b451e3bf04181182c2529e9bd3659e569ea80f582858090007f0752401b38.svg" }
         ]
     },
 
@@ -121,7 +120,7 @@ window.PROFILE_DATA = {
         { label: "Facebook", type: "facebook", url: "https://www.facebook.com/F.Duylam", icon: "fab fa-facebook-f" },
         { label: "TikTok", type: "tiktok", url: "https://www.tiktok.com/@ldlam_", icon: "fab fa-tiktok" },
         { label: "Gmail", type: "gmail", url: "https://mail.google.com/mail/?view=cm&fs=1&to=luuduylam29@gmail.com", icon: "fa-solid fa-envelope" },
-        { label: "GitHub", type: "github", url: "https://github.com/Foxkun-dev", icon: "fab fa-github" }
+        { label: "GitHub", type: "github", url: "https://github.com/newdylanz29-web", icon: "fab fa-github" }
     ],
 
     secret: {
@@ -130,10 +129,6 @@ window.PROFILE_DATA = {
         buttonEyebrow: "Restricted",
         buttonLabel: "Area",
         bestFriendTargetEncoded: "bHV1IHRoaSBtYW4gbmhp",
-        albumImages: [
-            "https://i.pinimg.com/736x/8f/c3/a2/8fc3a288414562024227361427c38525.jpg",
-            "avt.png"
-        ],
         hashes: {
             q1: ["5569fee58852767e54549a63c670a7b9239373162057ab9cfa115cbd7c8e0312"],
             q2: ["cfccfcdeb2a5022c816b8c3e50353698c6994a2a7bea4b8ea6aef2fe56880f22", "4f9db7f8e5068a3ed09c4bdf2ddd980a290126b497155aba1b4a385622d13144"],
@@ -186,7 +181,8 @@ window.PROFILE_DATA = {
             { y: 0.18, color1: [60, 180, 255], color2: [120, 255, 180], speed: 0.0006 }
         ],
         settings: [
-            { key: "rain", label: "Mưa nền" },
+            { key: "christmasTheme", label: "Chủ đề Giáng sinh" },
+            { key: "frostGlass", label: "Kính mờ sương (lau được)" },
             { key: "aurora", label: "Aurora nền" },
             { key: "lightning", label: "Sấm chớp" },
             { key: "particles", label: "Hiệu ứng khi click" },
@@ -198,33 +194,6 @@ window.PROFILE_DATA = {
             { key: "letterAnimations", label: "Animation bức thư bí mật" }
         ]
     },
-
-    floatingPhotoLimit: 5,
-
-    floatingPhotos: [
-        "picture/anh1.png",
-        "picture/anh2.png",
-        "picture/anh3.png",
-        "picture/anh4.png",
-        "picture/anh5.png",
-        "picture/anh6.png",
-        "picture/anh7.png",
-        "picture/anh8.png",
-        "picture/anh9.png",
-        "picture/anh10.png",
-        "picture/anh11.png",
-        "picture/anh12.png",
-        "picture/anh13.png",
-        "picture/anh14.png",
-        "picture/anh15.png",
-        "picture/anh16.png",
-        "picture/anh17.png",
-        "picture/anh18.png",
-        "picture/anh19.png",
-        "picture/anh20.png",
-        "picture/anh21.png",
-        "picture/anh22.png"
-    ],
 
     songs: [
         { name: "Đường tôi chở em về - Bùi Trường Linh", src: "music/music.mp3", img: "musicpt/musicpt.png" },

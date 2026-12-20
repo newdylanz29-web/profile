@@ -13,11 +13,8 @@ function exposePublicHandlers() {
         ['openSecret', openSecret],
         ['closeSecret', closeSecret],
         ['submitSecretStep', submitSecretStep],
-        ['openAlbum', openAlbum],
-        ['closeAlbum', closeAlbum],
         ['openZoom', openZoom],
         ['closeZoom', closeZoom],
-        ['closeAllPhotoZooms', closeAllPhotoZooms],
         ['revealText', revealText]
     ];
 
@@ -133,7 +130,7 @@ function renderSocials() {
         { label: "Facebook", type: "facebook", url: "https://www.facebook.com/F.Duylam", icon: "fab fa-facebook-f" },
         { label: "TikTok", type: "tiktok", url: "https://www.tiktok.com/@ldlam_", icon: "fab fa-tiktok" },
         { label: "Gmail", type: "gmail", url: "https://mail.google.com/mail/?view=cm&fs=1&to=luuduylam29@gmail.com", icon: "fa-solid fa-envelope" },
-        { label: "GitHub", type: "github", url: "https://github.com/Foxkun-dev", icon: "fab fa-github" }
+        { label: "GitHub", type: "github", url: "https://github.com/newdylanz29-web", icon: "fab fa-github" }
     ]).forEach(social => {
         const item = document.createElement('li');
         const link = document.createElement('a');
@@ -167,9 +164,12 @@ function renderSocials() {
 
 function relocateFloatingUi() {
     const secretButton = document.getElementById('secret-btn-trigger');
-    const albumButton = document.getElementById('album-btn-trigger');
     const settingsButton = document.getElementById('dynamic-edit-toggle');
     const socials = document.querySelector('.socials.example-2');
+    const viewCounter = document.getElementById('view-counter');
+    const likeCounter = document.getElementById('like-counter');
+    const profileCard = document.getElementById('profile-card');
+
     let dock = document.getElementById('corner-action-dock');
     if (!dock) {
         dock = document.createElement('div');
@@ -177,42 +177,46 @@ function relocateFloatingUi() {
         document.body.appendChild(dock);
     }
 
-    // Add data-fab-label for mobile tooltips
-    if (secretButton) secretButton.setAttribute('data-fab-label', 'Restricted Area');
-    if (albumButton) albumButton.setAttribute('data-fab-label', 'Album ảnh');
-    if (settingsButton) settingsButton.setAttribute('data-fab-label', 'Cài đặt');
-
-    [settingsButton, secretButton, albumButton].forEach(button => {
-        if (button && button.parentElement !== dock) dock.appendChild(button);
-    });
-
-    // Inject speed-dial FAB toggle button (only once)
-    if (!document.getElementById('speed-dial-toggle')) {
-        const fab = document.createElement('button');
-        fab.id = 'speed-dial-toggle';
-        fab.setAttribute('aria-label', 'Mở menu');
-        fab.innerHTML = '<i class="fa-solid fa-plus"></i>';
-        dock.appendChild(fab);
-
-        // Toggle logic
-        fab.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dock.classList.toggle('fab-open');
-            const isOpen = dock.classList.contains('fab-open');
-            fab.setAttribute('aria-label', isOpen ? 'Đóng menu' : 'Mở menu');
-        });
-
-        // Close when clicking outside
-        document.addEventListener('click', (e) => {
-            if (!dock.contains(e.target)) {
-                dock.classList.remove('fab-open');
-                fab.setAttribute('aria-label', 'Mở menu');
-            }
-        });
+    let mobileBar = document.getElementById('mobile-top-bar');
+    if (!mobileBar) {
+        mobileBar = document.createElement('div');
+        mobileBar.id = 'mobile-top-bar';
+        mobileBar.innerHTML = '<div class="mobile-bar-left"></div><div class="mobile-bar-right"></div>';
+        if (profileCard && profileCard.parentElement === document.body) {
+            document.body.insertBefore(mobileBar, profileCard);
+        } else {
+            document.body.appendChild(mobileBar);
+        }
     }
 
-    if (socials && socials.parentElement !== document.body) {
-        document.body.appendChild(socials);
+    const mobileLeft = mobileBar.querySelector('.mobile-bar-left');
+    const mobileRight = mobileBar.querySelector('.mobile-bar-right');
+    const mq = window.matchMedia('(max-width: 768px)');
+
+    const syncLayout = () => {
+        if (mq.matches) {
+            if (viewCounter && viewCounter.parentElement !== mobileLeft) mobileLeft.appendChild(viewCounter);
+            if (likeCounter && likeCounter.parentElement !== mobileLeft) mobileLeft.appendChild(likeCounter);
+            if (secretButton && secretButton.parentElement !== mobileRight) mobileRight.appendChild(secretButton);
+            if (settingsButton && settingsButton.parentElement !== mobileRight) mobileRight.appendChild(settingsButton);
+            if (socials && profileCard && socials.previousElementSibling !== profileCard) {
+                profileCard.insertAdjacentElement('afterend', socials);
+            }
+        } else {
+            [settingsButton, secretButton].forEach(button => {
+                if (button && button.parentElement !== dock) dock.appendChild(button);
+            });
+            if (viewCounter && viewCounter.parentElement !== document.body) document.body.appendChild(viewCounter);
+            if (likeCounter && likeCounter.parentElement !== document.body) document.body.appendChild(likeCounter);
+            if (socials && socials.parentElement !== document.body) document.body.appendChild(socials);
+        }
+    };
+
+    syncLayout();
+    if (!window.__holyfoxResponsiveBound) {
+        window.__holyfoxResponsiveBound = true;
+        if (mq.addEventListener) mq.addEventListener('change', syncLayout);
+        else if (mq.addListener) mq.addListener(syncLayout);
     }
 }
 
@@ -609,7 +613,7 @@ let currentBackgroundMediaConfig = null;
 
 function isLightBackgroundMode() {
     try {
-        const saved = JSON.parse(localStorage.getItem('holyfox-effect-settings-v1') || '{}');
+        const saved = JSON.parse(localStorage.getItem('holyfox-effect-settings-v2') || '{}');
         return saved?.lightBackground === true;
     } catch {
         return false;
@@ -669,16 +673,72 @@ function setupBackgroundMedia({ background, backgroundOptimized, backgroundPoste
     };
 }
 
+let tabTitleTimer = null;
+
+function applyRoundedFavicon(src) {
+    const favicon = document.querySelector('link[rel="icon"]');
+    if (!favicon || !src) return;
+    favicon.href = src;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+        try {
+            const size = 64;
+            const radius = 20;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            ctx.beginPath();
+            ctx.moveTo(radius, 0);
+            ctx.lineTo(size - radius, 0);
+            ctx.quadraticCurveTo(size, 0, size, radius);
+            ctx.lineTo(size, size - radius);
+            ctx.quadraticCurveTo(size, size, size - radius, size);
+            ctx.lineTo(radius, size);
+            ctx.quadraticCurveTo(0, size, 0, size - radius);
+            ctx.lineTo(0, radius);
+            ctx.quadraticCurveTo(0, 0, radius, 0);
+            ctx.closePath();
+            ctx.clip();
+
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            favicon.href = canvas.toDataURL('image/png');
+        } catch {}
+    };
+    img.src = src;
+}
+
+function initAnimatedTabTitle(rawTitle) {
+    const baseTitle = String(rawTitle || 'Profile | Dev by Duylam | ඞ | ');
+    document.title = baseTitle;
+    clearInterval(tabTitleTimer);
+    if (readData('document.titleMarquee', true) === false) return;
+
+    const chars = Array.from(baseTitle);
+    if (chars.length <= 1) return;
+    const speedMs = Math.max(120, Number(readData('document.titleSpeedMs', 260)) || 260);
+    tabTitleTimer = setInterval(() => {
+        // Left-to-right marquee: move the trailing character to the front so text scrolls left -> right.
+        chars.unshift(chars.pop());
+        document.title = chars.join('');
+    }, speedMs);
+}
+
 function applyProfileData() {
     const firstSong = readArray('songs', [{ img: 'musicpt/musicpt.png' }])[0];
-    const favicon = document.querySelector('link[rel="icon"]');
     const background = readData('document.background', 'background.gif');
     const backgroundOptimized = readData('document.backgroundOptimized', '');
     const backgroundPoster = readData('document.backgroundPoster', 'background-poster.webp');
     const backgroundVideo = readData('document.backgroundVideo', '');
 
-    document.title = readData('document.title', 'HolyFox | Profile');
-    if (favicon) favicon.href = readData('document.icon', 'avt.png');
+    initAnimatedTabTitle(readData('document.title', 'Profile | Dev by Duylam | ඞ | '));
+    applyRoundedFavicon(readData('document.icon', 'avt.png'));
     setupBackgroundMedia({ background, backgroundOptimized, backgroundPoster, backgroundVideo });
 
     renderIntroBrand();
@@ -704,6 +764,36 @@ function applyProfileData() {
 
 applyProfileData();
 
+const VISITOR_STORAGE_KEY = 'holyfox-visitor-id-v1';
+
+function getClientVisitorId() {
+    try {
+        let id = localStorage.getItem(VISITOR_STORAGE_KEY) || '';
+        if (/^[a-zA-Z0-9_-]{16,64}$/.test(id)) return id;
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem(VISITOR_STORAGE_KEY, id);
+        return id;
+    } catch {
+        return '';
+    }
+}
+
+function syncClientVisitorId(id) {
+    if (!id || !/^[a-zA-Z0-9_-]{16,64}$/.test(String(id))) return;
+    try {
+        localStorage.setItem(VISITOR_STORAGE_KEY, String(id));
+    } catch {}
+}
+
+function visitorHeaders() {
+    const headers = { Accept: 'application/json' };
+    const vid = getClientVisitorId();
+    if (vid) headers['X-Visitor-Id'] = vid;
+    return headers;
+}
+
 async function initViewCounter() {
     const config = readObject('viewCounter', {
         enabled: true,
@@ -722,10 +812,12 @@ async function initViewCounter() {
         const response = await fetch(config.endpoint, {
             method: 'POST',
             cache: 'no-store',
-            headers: { 'Accept': 'application/json' }
+            credentials: 'same-origin',
+            headers: visitorHeaders()
         });
         if (!response.ok) throw new Error('View counter request failed');
         const payload = await response.json();
+        syncClientVisitorId(payload.visitorId);
         const views = Number(payload.views);
         if (!Number.isFinite(views)) throw new Error('Invalid view counter response');
         countEl.textContent = views.toLocaleString('vi-VN');
@@ -755,6 +847,7 @@ async function initLikeCounter() {
     button.title = config.label || 'Like';
 
     const applyLikePayload = (payload) => {
+        syncClientVisitorId(payload.visitorId);
         const likes = Number(payload.likes);
         countEl.textContent = Number.isFinite(likes) ? likes.toLocaleString('vi-VN') : '--';
         button.classList.toggle('liked', Boolean(payload.liked));
@@ -765,7 +858,8 @@ async function initLikeCounter() {
         const response = await fetch(config.endpoint || '/api/like', {
             method: 'GET',
             cache: 'no-store',
-            headers: { Accept: 'application/json' }
+            credentials: 'same-origin',
+            headers: visitorHeaders()
         });
         if (!response.ok) throw new Error('Like state failed');
         applyLikePayload(await response.json());
@@ -782,7 +876,8 @@ async function initLikeCounter() {
             const response = await fetch(config.endpoint || '/api/like', {
                 method: 'POST',
                 cache: 'no-store',
-                headers: { Accept: 'application/json' }
+                credentials: 'same-origin',
+                headers: visitorHeaders()
             });
             if (!response.ok) throw new Error('Like failed');
             applyLikePayload(await response.json());
@@ -796,9 +891,11 @@ async function initLikeCounter() {
 initLikeCounter();
 initDiscordProfile();
 
-const EFFECT_STORAGE_KEY = 'holyfox-effect-settings-v1';
+const EFFECT_STORAGE_KEY = 'holyfox-effect-settings-v2';
 const defaultEffectSettings = {
-    rain: true,
+    weather: 'snow',
+    christmasTheme: true,
+    frostGlass: true,
     aurora: true,
     lightning: true,
     particles: true,
@@ -810,7 +907,6 @@ const defaultEffectSettings = {
     letterAnimations: true
 };
 const effectBodyClasses = {
-    rain: 'fx-rain-off',
     aurora: 'fx-aurora-off',
     lightning: 'fx-lightning-off',
     particles: 'fx-particles-off',
@@ -818,10 +914,12 @@ const effectBodyClasses = {
     typing: 'fx-typing-off',
     musicAnimations: 'fx-music-animations-off',
     introAnimations: 'fx-intro-animations-off',
-    letterAnimations: 'fx-letter-animations-off'
+    letterAnimations: 'fx-letter-animations-off',
+    frostGlass: 'fx-frost-off'
 };
 const effectSettingsItems = readArray('effects.settings', [
-    { key: 'rain', label: 'Mưa nền' },
+    { key: 'christmasTheme', label: 'Chủ đề Giáng sinh' },
+    { key: 'frostGlass', label: 'Kính mờ sương (lau được)' },
     { key: 'aurora', label: 'Aurora nền' },
     { key: 'lightning', label: 'Sấm chớp' },
     { key: 'particles', label: 'Hiệu ứng khi click' },
@@ -836,7 +934,11 @@ const effectSettingsItems = readArray('effects.settings', [
 function loadEffectSettings() {
     try {
         const saved = JSON.parse(localStorage.getItem(EFFECT_STORAGE_KEY) || '{}');
-        if (saved && typeof saved === 'object') return { ...defaultEffectSettings, ...saved };
+        if (saved && typeof saved === 'object') {
+            const merged = { ...defaultEffectSettings, ...saved };
+            if (!['snow', 'rain', 'off'].includes(merged.weather)) merged.weather = 'snow';
+            return merged;
+        }
     } catch (error) {}
     return { ...defaultEffectSettings };
 }
@@ -844,7 +946,14 @@ function loadEffectSettings() {
 let effectSettings = loadEffectSettings();
 window.effectSettings = effectSettings;
 
+function getWeatherMode() {
+    const mode = effectSettings.weather;
+    return ['snow', 'rain', 'off'].includes(mode) ? mode : 'snow';
+}
+
 function isEffectEnabled(key) {
+    if (key === 'rain') return getWeatherMode() === 'rain';
+    if (key === 'snow') return getWeatherMode() === 'snow';
     return effectSettings[key] !== false;
 }
 
@@ -860,20 +969,40 @@ function clearEffectCanvas(id) {
     if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
+function initChristmasLights() {
+    const host = document.getElementById('xmas-lights');
+    if (!host || host.childElementCount > 0) return;
+    const count = window.innerWidth < 768 ? 12 : 22;
+    const colors = ['gold', 'red', 'green', 'ice'];
+    for (let i = 0; i < count; i++) {
+        const bulb = document.createElement('span');
+        bulb.className = `xmas-bulb xmas-${colors[i % colors.length]}`;
+        bulb.style.setProperty('--twinkle-delay', `${(i * 0.27) % 2.4}s`);
+        host.appendChild(bulb);
+    }
+}
+
+let resetFrostGlassLayer = () => {};
+
 function applyEffectSettings() {
     window.effectSettings = effectSettings;
     Object.entries(effectBodyClasses).forEach(([key, className]) => {
         document.body.classList.toggle(className, !isEffectEnabled(key));
     });
+    document.body.classList.toggle('fx-rain-off', getWeatherMode() === 'off');
+    document.body.classList.toggle('theme-christmas', isEffectEnabled('christmasTheme'));
     document.body.classList.toggle('fx-light-background-on', isEffectEnabled('lightBackground'));
+    if (isEffectEnabled('christmasTheme')) initChristmasLights();
     if (currentBackgroundMediaConfig) {
         setupBackgroundMedia(currentBackgroundMediaConfig);
         if (!isEffectEnabled('lightBackground') && document.body.classList.contains('profile-ready')) activateAnimatedBackground();
     }
-    if (!isEffectEnabled('rain')) clearEffectCanvas('rain-canvas');
+    if (getWeatherMode() === 'off') clearEffectCanvas('rain-canvas');
     if (!isEffectEnabled('aurora')) clearEffectCanvas('aurora-canvas');
     if (!isEffectEnabled('lightning')) clearEffectCanvas('lightning-canvas');
     if (!isEffectEnabled('particles')) clearEffectCanvas('particle-canvas');
+    if (!isEffectEnabled('frostGlass')) clearEffectCanvas('frost-canvas');
+    else resetFrostGlassLayer();
     const bubble = document.getElementById('oneko-bubble');
     if (!isEffectEnabled('oneko') && bubble) bubble.classList.remove('show');
 }
@@ -882,6 +1011,37 @@ function renderEffectSettingsPanel() {
     const list = document.getElementById('effects-settings-list');
     if (!list) return;
     list.replaceChildren();
+
+    const weatherRow = document.createElement('div');
+    weatherRow.className = 'weather-selector-row';
+    weatherRow.innerHTML = `
+        <span class="weather-selector-label">Thời tiết nền</span>
+        <div class="weather-segmented" role="group" aria-label="Chọn hiệu ứng thời tiết">
+            <button type="button" class="weather-opt hover-target" data-weather="snow">❄️ Tuyết</button>
+            <button type="button" class="weather-opt hover-target" data-weather="rain">🌧️ Mưa</button>
+            <button type="button" class="weather-opt hover-target" data-weather="off">Tắt</button>
+        </div>
+    `;
+    const syncWeatherButtons = () => {
+        const current = getWeatherMode();
+        weatherRow.querySelectorAll('.weather-opt').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.weather === current);
+        });
+    };
+    weatherRow.querySelectorAll('.weather-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+            effectSettings.weather = btn.dataset.weather;
+            saveEffectSettings();
+            applyEffectSettings();
+            syncWeatherButtons();
+            const status = document.getElementById('effects-settings-status');
+            const labelMap = { snow: 'Đã chuyển sang hiệu ứng bông tuyết mùa đông.', rain: 'Đã chuyển sang hiệu ứng mưa.', off: 'Đã tắt hiệu ứng thời tiết.' };
+            if (status) status.textContent = labelMap[effectSettings.weather] || '';
+        });
+    });
+    syncWeatherButtons();
+    list.appendChild(weatherRow);
+
     effectSettingsItems.forEach(item => {
         const key = item.key;
         if (!key || !Object.prototype.hasOwnProperty.call(defaultEffectSettings, key)) return;
@@ -903,7 +1063,7 @@ function renderEffectSettingsPanel() {
             saveEffectSettings();
             applyEffectSettings();
             const status = document.getElementById('effects-settings-status');
-            if (status) status.textContent = input.checked ? 'Đã bật lại hiệu ứng.' : 'Đã tắt hiệu ứng để nhẹ máy hơn.';
+            if (status) status.textContent = input.checked ? 'Đã bật hiệu ứng.' : 'Đã tắt hiệu ứng.';
         });
 
         label.append(text, input, switchEl);
@@ -1093,15 +1253,12 @@ async function unlockSecretOnServer() {
 function openSecretLetter() {
     renderSecretLetter();
     closeZoom();
-    closeAllPhotoZooms();
     const modal = document.getElementById('secret-modal');
-    const album = document.getElementById('secret-album');
     const stage = document.getElementById('secret-letter-stage');
     const link = document.getElementById('secret-link-btn');
     const status = document.getElementById('secret-link-status');
 
     if (modal) modal.style.display = 'none';
-    if (album) album.style.display = 'none';
     if (link) {
         link.hidden = true;
         link.href = getSecretLinkEndpoint();
@@ -1193,37 +1350,6 @@ document.addEventListener('keydown', (event) => {
     const stage = document.getElementById('secret-letter-stage');
     if (event.key === 'Escape' && stage && stage.classList.contains('open')) closeSecretLetter();
 });
-
-const secretImages = readArray('secret.albumImages', [
-    "https://i.pinimg.com/736x/8f/c3/a2/8fc3a288414562024227361427c38525.jpg", 
-    "avt.png", 
-]);
-const albumImages = readArray('albumImages', readArray('floatingPhotos', secretImages));
-let albumIndex = 0;
-let albumFlipTimer = null;
-const albumPreloadCache = new Map();
-
-function preloadAlbumImage(src) {
-    if (!src) return Promise.resolve();
-    if (albumPreloadCache.has(src)) return albumPreloadCache.get(src);
-    const promise = new Promise(resolve => {
-        const img = new Image();
-        img.onload = resolve;
-        img.onerror = resolve;
-        img.src = src;
-    });
-    albumPreloadCache.set(src, promise);
-    return promise;
-}
-
-function preloadAlbumNeighbors() {
-    const sources = getAlbumSources();
-    if (!sources.length) return;
-    [-1, 0, 1].forEach(offset => {
-        const index = (albumIndex + offset + sources.length) % sources.length;
-        preloadAlbumImage(sources[index]);
-    });
-}
 
 let secretStep = 0;
 const secretAnswers = [];
@@ -1460,89 +1586,6 @@ async function submitSecretStep() {
     }, 230);
 }
 
-function getAlbumSources() {
-    return albumImages.length ? albumImages : secretImages;
-}
-
-function updateAlbumCard(direction = 1, animate = true) {
-    const sources = getAlbumSources();
-    const image = document.getElementById('album-card-img');
-    const card = document.getElementById('album-card');
-    const counter = document.getElementById('album-counter');
-    if (!image || !card || !sources.length) return;
-
-    const applyImage = () => {
-        image.src = sources[albumIndex];
-        image.alt = `Album photo ${albumIndex + 1}`;
-        if (counter) counter.textContent = `${albumIndex + 1} / ${sources.length}`;
-        preloadAlbumNeighbors();
-    };
-
-    clearTimeout(albumFlipTimer);
-    card.classList.remove('flipping-next', 'flipping-prev');
-    applyImage();
-    if (!animate) {
-        return;
-    }
-
-    void card.offsetWidth;
-    card.classList.add(direction >= 0 ? 'flipping-next' : 'flipping-prev');
-    albumFlipTimer = setTimeout(() => card.classList.remove('flipping-next', 'flipping-prev'), 360);
-}
-
-function changeAlbumPhoto(delta) {
-    const sources = getAlbumSources();
-    if (!sources.length) return;
-    albumIndex = (albumIndex + delta + sources.length) % sources.length;
-    updateAlbumCard(delta, true);
-}
-
-function openAlbum(startIndex = 0) {
-    const album = document.getElementById('secret-album');
-    const sources = getAlbumSources();
-    if (!album || !sources.length) return;
-    albumIndex = Math.max(0, Math.min(Number(startIndex) || 0, sources.length - 1));
-    updateAlbumCard(1, false);
-    album.classList.add('open');
-    album.setAttribute('aria-hidden', 'false');
-}
-
-function closeAlbum() {
-    const album = document.getElementById('secret-album');
-    if (!album) return;
-    album.classList.remove('open');
-    album.setAttribute('aria-hidden', 'true');
-}
-
-function initAlbumViewer() {
-    const album = document.getElementById('secret-album');
-    const shell = album?.querySelector('.album-shell');
-    const closeBtn = document.getElementById('album-close');
-    const prevBtn = document.getElementById('album-prev');
-    const nextBtn = document.getElementById('album-next');
-    if (!album) return;
-
-    closeBtn && closeBtn.addEventListener('click', closeAlbum);
-    prevBtn && prevBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        changeAlbumPhoto(-1);
-    });
-    nextBtn && nextBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        changeAlbumPhoto(1);
-    });
-    shell && shell.addEventListener('click', (event) => event.stopPropagation());
-    album.addEventListener('click', closeAlbum);
-    document.addEventListener('keydown', (event) => {
-        if (!album.classList.contains('open')) return;
-        if (event.key === 'Escape') closeAlbum();
-        if (event.key === 'ArrowLeft') changeAlbumPhoto(-1);
-        if (event.key === 'ArrowRight') changeAlbumPhoto(1);
-    });
-}
-
-initAlbumViewer();
-
 
 // ============================================================
 // ONEKO PIXEL PET
@@ -1769,41 +1812,332 @@ requestAnimationFrame(animateParticles);
 
 document.addEventListener('click', (e) => {
     if (!isEffectEnabled('particles')) return;
-    if (e.target.closest('#secret-modal input') || e.target.closest('#secret-album') || e.target.closest('.floating-photo') || e.target.closest('#photo-zoom-overlay') || e.target.closest('#dynamic-panel') || e.target.closest('#secret-letter-stage')) return;
+    if (e.target.closest('#secret-modal input') || e.target.closest('#dynamic-panel') || e.target.closest('#secret-letter-stage')) return;
     createParticles(e.clientX, e.clientY);
 });
 
 // ============================================================
-// RAIN
+// WINTER SNOW & RAIN WEATHER SYSTEM
 // ============================================================
-const rainCanvas = document.getElementById('rain-canvas'); const rCtx = rainCanvas.getContext('2d'); const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-function resizeRain() { rainCanvas.width = window.innerWidth * DPR; rainCanvas.height = window.innerHeight * DPR; rainCanvas.style.width = window.innerWidth + 'px'; rainCanvas.style.height = window.innerHeight + 'px'; rCtx.scale(DPR, DPR); }
-resizeRain();
-const isMobile = window.innerWidth < 768; const dropCount = isMobile ? 50 : 100; const windAngle = 0.15; const drops = [], splashes = []; const W = window.innerWidth, H = window.innerHeight;
-for (let i = 0; i < dropCount; i++) drops.push({ x: Math.random() * W, y: Math.random() * H, speed: Math.random() * 6 + 3, length: Math.random() * 18 + 8, opacity: Math.random() * 0.3 + 0.1, width: Math.random() < 0.2 ? 1.5 : 0.8 });
+const rainCanvas = document.getElementById('rain-canvas');
+const rCtx = rainCanvas.getContext('2d');
+const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+let weatherW = window.innerWidth;
+let weatherH = window.innerHeight;
 
-function drawRain() {
-    if (!isEffectEnabled('rain')) {
-        rCtx.clearRect(0, 0, W, H);
-        setTimeout(() => requestAnimationFrame(drawRain), 500);
+function resizeRain() {
+    weatherW = window.innerWidth;
+    weatherH = window.innerHeight;
+    rainCanvas.width = Math.round(weatherW * DPR);
+    rainCanvas.height = Math.round(weatherH * DPR);
+    rainCanvas.style.width = weatherW + 'px';
+    rainCanvas.style.height = weatherH + 'px';
+    rCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resizeRain();
+
+const isMobileViewport = window.innerWidth < 768;
+const dropCount = isMobileViewport ? 50 : 100;
+const windAngle = 0.15;
+const drops = [];
+const splashes = [];
+for (let i = 0; i < dropCount; i++) {
+    drops.push({
+        x: Math.random() * weatherW,
+        y: Math.random() * weatherH,
+        speed: Math.random() * 6 + 3,
+        length: Math.random() * 18 + 8,
+        opacity: Math.random() * 0.3 + 0.1,
+        width: Math.random() < 0.2 ? 1.5 : 0.8
+    });
+}
+
+const snowCount = isMobileViewport ? 58 : 115;
+const snowflakes = [];
+for (let i = 0; i < snowCount; i++) {
+    const layer = i % 3; // 0: distant, 1: mid, 2: foreground crystal
+    snowflakes.push({
+        x: Math.random() * weatherW,
+        y: Math.random() * weatherH,
+        r: layer === 2 ? Math.random() * 2.6 + 2.8 : (layer === 1 ? Math.random() * 1.8 + 1.5 : Math.random() * 1.1 + 0.8),
+        vy: layer === 2 ? Math.random() * 1.15 + 0.85 : (layer === 1 ? Math.random() * 0.75 + 0.5 : Math.random() * 0.45 + 0.25),
+        vx: (Math.random() - 0.5) * 0.35,
+        swayAmp: layer === 2 ? Math.random() * 0.9 + 0.5 : Math.random() * 0.5 + 0.2,
+        swaySpeed: Math.random() * 0.018 + 0.008,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 0.025,
+        opacity: layer === 2 ? Math.random() * 0.35 + 0.58 : (layer === 1 ? Math.random() * 0.3 + 0.38 : Math.random() * 0.24 + 0.2),
+        crystal: layer === 2 && Math.random() < 0.45
+    });
+}
+
+function drawCrystalFlake(ctx, x, y, radius, rot, opacity) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.strokeStyle = `rgba(240, 248, 255, ${opacity})`;
+    ctx.lineWidth = Math.max(0.9, radius * 0.22);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const cos = Math.cos(a);
+        const sin = Math.sin(a);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(cos * radius, sin * radius);
+        const bx = cos * radius * 0.62;
+        const by = sin * radius * 0.62;
+        const branch = radius * 0.32;
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(a + 0.65) * branch, by + Math.sin(a + 0.65) * branch);
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(a - 0.65) * branch, by + Math.sin(a - 0.65) * branch);
+    }
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawWeather() {
+    const mode = getWeatherMode();
+    if (mode === 'off') {
+        rCtx.clearRect(0, 0, weatherW, weatherH);
+        setTimeout(() => requestAnimationFrame(drawWeather), 400);
         return;
     }
-    rCtx.clearRect(0, 0, W, H); rCtx.lineCap = 'round'; const buckets = {};
-    for (let i = 0; i < drops.length; i++) { const d = drops[i]; const key = Math.round(d.opacity * 10); if (!buckets[key]) buckets[key] = []; buckets[key].push(d); }
+
+    rCtx.clearRect(0, 0, weatherW, weatherH);
+
+    if (mode === 'snow') {
+        for (let i = 0; i < snowflakes.length; i++) {
+            const f = snowflakes[i];
+            f.phase += f.swaySpeed;
+            f.rot += f.vrot;
+            f.x += f.vx + Math.sin(f.phase) * f.swayAmp;
+            f.y += f.vy;
+
+            if (f.y > weatherH + 12) {
+                f.y = -12;
+                f.x = Math.random() * weatherW;
+            }
+            if (f.x > weatherW + 14) f.x = -14;
+            else if (f.x < -14) f.x = weatherW + 14;
+
+            if (f.crystal) {
+                drawCrystalFlake(rCtx, f.x, f.y, f.r * 1.45, f.rot, f.opacity);
+            } else {
+                const grad = rCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.6);
+                grad.addColorStop(0, `rgba(255, 255, 255, ${f.opacity})`);
+                grad.addColorStop(0.55, `rgba(225, 242, 255, ${f.opacity * 0.65})`);
+                grad.addColorStop(1, 'rgba(225, 242, 255, 0)');
+                rCtx.fillStyle = grad;
+                rCtx.beginPath();
+                rCtx.arc(f.x, f.y, f.r * 1.6, 0, Math.PI * 2);
+                rCtx.fill();
+            }
+        }
+        requestAnimationFrame(drawWeather);
+        return;
+    }
+
+    // Rain mode
+    rCtx.lineCap = 'round';
+    const buckets = {};
+    for (let i = 0; i < drops.length; i++) {
+        const d = drops[i];
+        const key = Math.round(d.opacity * 10);
+        if (!buckets[key]) buckets[key] = [];
+        buckets[key].push(d);
+    }
     for (const key in buckets) {
-        const opacity = key / 10; rCtx.strokeStyle = `rgba(255,255,255,${opacity})`; rCtx.beginPath(); const group = buckets[key];
+        const opacity = key / 10;
+        rCtx.strokeStyle = `rgba(255,255,255,${opacity})`;
+        rCtx.beginPath();
+        const group = buckets[key];
         for (let j = 0; j < group.length; j++) {
-            const d = group[j]; rCtx.moveTo(d.x, d.y); rCtx.lineTo(d.x + Math.sin(windAngle) * d.length, d.y + d.length); d.x += Math.sin(windAngle) * d.speed * 0.3; d.y += d.speed;
-            if (d.y > H) { if (Math.random() < 0.3) splashes.push({ x: d.x, y: H - 2, r: 0, opacity: 0.4 }); d.y = -d.length; d.x = Math.random() * W; }
-            if (d.x > W) d.x = 0;
+            const d = group[j];
+            rCtx.moveTo(d.x, d.y);
+            rCtx.lineTo(d.x + Math.sin(windAngle) * d.length, d.y + d.length);
+            d.x += Math.sin(windAngle) * d.speed * 0.3;
+            d.y += d.speed;
+            if (d.y > weatherH) {
+                if (Math.random() < 0.3) splashes.push({ x: d.x, y: weatherH - 2, r: 0, opacity: 0.4 });
+                d.y = -d.length;
+                d.x = Math.random() * weatherW;
+            }
+            if (d.x > weatherW) d.x = 0;
         }
         rCtx.stroke();
     }
     if (splashes.length > 20) splashes.splice(0, splashes.length - 20);
-    for (let i = splashes.length - 1; i >= 0; i--) { const s = splashes[i]; rCtx.beginPath(); rCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); rCtx.strokeStyle = `rgba(255,255,255,${s.opacity})`; rCtx.lineWidth = 0.5; rCtx.stroke(); s.r += 0.4; s.opacity -= 0.05; if (s.opacity <= 0) splashes.splice(i, 1); }
-    requestAnimationFrame(drawRain);
+    for (let i = splashes.length - 1; i >= 0; i--) {
+        const s = splashes[i];
+        rCtx.beginPath();
+        rCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        rCtx.strokeStyle = `rgba(255,255,255,${s.opacity})`;
+        rCtx.lineWidth = 0.5;
+        rCtx.stroke();
+        s.r += 0.4;
+        s.opacity -= 0.05;
+        if (s.opacity <= 0) splashes.splice(i, 1);
+    }
+    requestAnimationFrame(drawWeather);
 }
-drawRain();
+drawWeather();
+
+// ============================================================
+// FROSTED CONDENSATION GLASS (WIPE WITH MOUSE OR TOUCH)
+// ============================================================
+(function initFrostGlass() {
+    const frostCanvas = document.getElementById('frost-canvas');
+    if (!frostCanvas) return;
+    const fCtx = frostCanvas.getContext('2d');
+    const fogSource = document.createElement('canvas');
+    const fogCtx = fogSource.getContext('2d');
+    let fW = window.innerWidth;
+    let fH = window.innerHeight;
+    let lastWipeX = null;
+    let lastWipeY = null;
+    let lastMoveTime = 0;
+
+    function buildFogTexture(w, h) {
+        fogSource.width = w;
+        fogSource.height = h;
+        fogCtx.clearRect(0, 0, w, h);
+
+        // Soft cool condensation mist base
+        const baseGrad = fogCtx.createLinearGradient(0, 0, 0, h);
+        baseGrad.addColorStop(0, 'rgba(205, 226, 248, 0.42)');
+        baseGrad.addColorStop(0.5, 'rgba(218, 232, 246, 0.36)');
+        baseGrad.addColorStop(1, 'rgba(196, 218, 240, 0.46)');
+        fogCtx.fillStyle = baseGrad;
+        fogCtx.fillRect(0, 0, w, h);
+
+        // Heavier frost vignette around window borders
+        const edgeGrad = fogCtx.createRadialGradient(
+            w * 0.5, h * 0.5, Math.min(w, h) * 0.22,
+            w * 0.5, h * 0.5, Math.max(w, h) * 0.72
+        );
+        edgeGrad.addColorStop(0, 'rgba(225, 240, 255, 0)');
+        edgeGrad.addColorStop(1, 'rgba(235, 246, 255, 0.36)');
+        fogCtx.fillStyle = edgeGrad;
+        fogCtx.fillRect(0, 0, w, h);
+
+        // Cloudy steam patches
+        const patchCount = w < 768 ? 16 : 28;
+        for (let i = 0; i < patchCount; i++) {
+            const px = Math.random() * w;
+            const py = Math.random() * h;
+            const pr = Math.random() * Math.min(w, h) * 0.26 + 90;
+            const pg = fogCtx.createRadialGradient(px, py, 0, px, py, pr);
+            pg.addColorStop(0, `rgba(242, 249, 255, ${Math.random() * 0.14 + 0.06})`);
+            pg.addColorStop(1, 'rgba(242, 249, 255, 0)');
+            fogCtx.fillStyle = pg;
+            fogCtx.beginPath();
+            fogCtx.arc(px, py, pr, 0, Math.PI * 2);
+            fogCtx.fill();
+        }
+
+        // Micro water condensation droplets
+        const dropletCount = w < 768 ? 90 : 190;
+        for (let i = 0; i < dropletCount; i++) {
+            const dx = Math.random() * w;
+            const dy = Math.random() * h;
+            const dr = Math.random() * 2.1 + 0.7;
+            fogCtx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.28 + 0.12})`;
+            fogCtx.beginPath();
+            fogCtx.arc(dx, dy, dr, 0, Math.PI * 2);
+            fogCtx.fill();
+        }
+    }
+
+    function paintFullFrost() {
+        fCtx.globalCompositeOperation = 'source-over';
+        fCtx.clearRect(0, 0, fW, fH);
+        if (!isEffectEnabled('frostGlass')) return;
+        fCtx.drawImage(fogSource, 0, 0);
+    }
+
+    function resizeFrost() {
+        fW = window.innerWidth;
+        fH = window.innerHeight;
+        frostCanvas.width = fW;
+        frostCanvas.height = fH;
+        buildFogTexture(fW, fH);
+        paintFullFrost();
+    }
+
+    function wipeAt(x, y, radius) {
+        fCtx.save();
+        fCtx.globalCompositeOperation = 'destination-out';
+        const grad = fCtx.createRadialGradient(x, y, radius * 0.22, x, y, radius);
+        grad.addColorStop(0, 'rgba(0, 0, 0, 0.96)');
+        grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.72)');
+        grad.addColorStop(0.82, 'rgba(0, 0, 0, 0.28)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        fCtx.fillStyle = grad;
+        fCtx.beginPath();
+        fCtx.arc(x, y, radius, 0, Math.PI * 2);
+        fCtx.fill();
+        fCtx.restore();
+    }
+
+    function handleWipeMove(x, y) {
+        if (!isEffectEnabled('frostGlass') || !document.body.classList.contains('profile-ready')) return;
+        const now = performance.now();
+        const radius = window.innerWidth < 768 ? 92 : 118;
+        if (lastWipeX === null || now - lastMoveTime > 240) {
+            wipeAt(x, y, radius);
+        } else {
+            const dx = x - lastWipeX;
+            const dy = y - lastWipeY;
+            const dist = Math.hypot(dx, dy);
+            const step = Math.max(12, radius * 0.16);
+            const steps = Math.max(1, Math.ceil(dist / step));
+            for (let i = 1; i <= steps; i++) {
+                wipeAt(lastWipeX + (dx * i) / steps, lastWipeY + (dy * i) / steps, radius);
+            }
+        }
+        lastWipeX = x;
+        lastWipeY = y;
+        lastMoveTime = now;
+    }
+
+    window.addEventListener('mousemove', (e) => {
+        handleWipeMove(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        lastWipeX = null;
+        lastWipeY = null;
+        handleWipeMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        handleWipeMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+        lastWipeX = null;
+        lastWipeY = null;
+    }, { passive: true });
+
+    // Very gentle slow re-condensation like a cold winter glass window
+    setInterval(() => {
+        if (!isEffectEnabled('frostGlass') || !document.body.classList.contains('profile-ready')) return;
+        fCtx.save();
+        fCtx.globalCompositeOperation = 'source-over';
+        fCtx.globalAlpha = 0.008;
+        fCtx.drawImage(fogSource, 0, 0);
+        fCtx.restore();
+    }, 260);
+
+    resetFrostGlassLayer = paintFullFrost;
+    resizeFrost();
+    window.addEventListener('resize', resizeFrost);
+})();
 
 // ============================================================
 // AURORA
@@ -1811,7 +2145,13 @@ drawRain();
 const auroraCanvas = document.getElementById('aurora-canvas'); const actx = auroraCanvas.getContext('2d');
 function resizeAurora() { auroraCanvas.width = window.innerWidth; auroraCanvas.height = window.innerHeight; }
 resizeAurora(); auroraCanvas.style.filter = 'blur(24px)';
-let auroraT = 0; const bands = readArray('effects.auroraBands', [ { y: 0.25, color1: [100,220,180], color2: [80,140,255], speed: 0.0008 }, { y: 0.35, color1: [160,100,255], color2: [100,200,200], speed: 0.0012 }, { y: 0.18, color1: [60,180,255], color2: [120,255,180], speed: 0.0006 } ]);
+let auroraT = 0;
+const defaultAuroraBands = readArray('effects.auroraBands', [ { y: 0.25, color1: [100,220,180], color2: [80,140,255], speed: 0.0008 }, { y: 0.35, color1: [160,100,255], color2: [100,200,200], speed: 0.0012 }, { y: 0.18, color1: [60,180,255], color2: [120,255,180], speed: 0.0006 } ]);
+const xmasAuroraBands = [
+    { y: 0.22, color1: [64, 214, 152], color2: [110, 200, 255], speed: 0.0008 },
+    { y: 0.34, color1: [255, 92, 112], color2: [255, 208, 108], speed: 0.001 },
+    { y: 0.16, color1: [90, 224, 255], color2: [96, 232, 168], speed: 0.00065 }
+];
 let lastAuroraFrame = 0;
 function drawAurora(now) {
     if (!isEffectEnabled('aurora')) {
@@ -1821,7 +2161,8 @@ function drawAurora(now) {
     }
     requestAnimationFrame(drawAurora); if (now - lastAuroraFrame < 33) return; lastAuroraFrame = now;
     const w = auroraCanvas.width, h = auroraCanvas.height; actx.clearRect(0, 0, w, h);
-    bands.forEach((band, bi) => {
+    const activeBands = isEffectEnabled('christmasTheme') ? xmasAuroraBands : defaultAuroraBands;
+    activeBands.forEach((band, bi) => {
         const bandY = h * band.y; const grad = actx.createLinearGradient(0, 0, w, 0);
         for (let xi = 0; xi <= 6; xi++) { const t2 = auroraT * band.speed + bi * 2 + xi * 0.8; const alpha = (Math.sin(t2) * 0.5 + 0.5) * 0.22; const c = xi % 2 === 0 ? band.color1 : band.color2; grad.addColorStop(xi/6, `rgba(${c[0]},${c[1]},${c[2]},${alpha})`); }
         const amp = 40 + bi * 15; actx.beginPath(); actx.moveTo(0, bandY);
@@ -1833,206 +2174,6 @@ function drawAurora(now) {
 requestAnimationFrame(drawAurora);
 
 window.addEventListener('resize', () => { resizeRain(); resizeAurora(); pCanvas.width = window.innerWidth; pCanvas.height = window.innerHeight; });
-
-// ============================================================
-// FLOATING PHOTOS ANIMATION
-// ============================================================
-// BẠN CÓ THỂ THÊM VÔ HẠN ẢNH VÀO ĐÂY BẰNG CÁCH PHẨY VÀ THÊM LINK
-const floatingPhotoSources = readArray('floatingPhotos', [
-    'picture/anh1.png',
-    'picture/anh2.png',
-    'picture/anh3.png',
-    'picture/anh4.png',
-    'picture/anh5.png',
-    'picture/anh6.png',
-    'picture/anh7.png',
-    'picture/anh8.png',
-    'picture/anh9.png',
-    'picture/anh10.png',
-    'picture/anh11.png',
-    'picture/anh12.png',
-    'picture/anh13.png',
-    'picture/anh14.png',
-    'picture/anh15.png',
-    'picture/anh16.png',
-    'picture/anh17.png',
-    'picture/anh18.png',
-    'picture/anh19.png',
-    'picture/anh20.png',
-    'picture/anh21.png',
-    'picture/anh22.png',
-]);
-const floatingPhotoLimit = floatingPhotoSources.length ? Math.max(1, Math.min(Number(readData('floatingPhotoLimit', 5)) || 5, floatingPhotoSources.length)) : 0;
-
-let floatingPhotos = [];
-let photoPhysicsFrame;
-
-function getUsedFloatingPhotoSources(exceptPhoto = null) {
-    return new Set(floatingPhotos.filter(photo => photo !== exceptPhoto).map(photo => photo.src));
-}
-
-function pickFloatingPhotoSource(exceptPhoto = null) {
-    const usedSources = getUsedFloatingPhotoSources(exceptPhoto);
-    const freshSources = floatingPhotoSources.filter(src => !usedSources.has(src) && src !== exceptPhoto?.src);
-    const fallbackSources = floatingPhotoSources.filter(src => !usedSources.has(src));
-    const pool = freshSources.length ? freshSources : fallbackSources;
-    return pool[Math.floor(Math.random() * pool.length)] || exceptPhoto?.src || floatingPhotoSources[0];
-}
-
-function resetFloatingPhoto(photo, src, startInside = false) {
-    const edge = Math.floor(Math.random() * 4);
-    const margin = 90;
-    const width = photo.el.offsetWidth || 120;
-    const height = photo.el.offsetHeight || 100;
-    const speed = Math.random() * 1.8 + 1.2;
-    let x, y, vx, vy;
-
-    if (startInside) {
-        x = Math.random() * Math.max(window.innerWidth - width, 1);
-        y = Math.random() * Math.max(window.innerHeight - height, 1);
-        const angle = Math.random() * Math.PI * 2;
-        vx = Math.cos(angle) * speed;
-        vy = Math.sin(angle) * speed;
-    } else if (edge === 0) {
-        x = Math.random() * window.innerWidth;
-        y = -height - margin;
-        vx = (Math.random() - 0.5) * speed;
-        vy = speed;
-    } else if (edge === 1) {
-        x = window.innerWidth + margin;
-        y = Math.random() * window.innerHeight;
-        vx = -speed;
-        vy = (Math.random() - 0.5) * speed;
-    } else if (edge === 2) {
-        x = Math.random() * window.innerWidth;
-        y = window.innerHeight + margin;
-        vx = (Math.random() - 0.5) * speed;
-        vy = -speed;
-    } else {
-        x = -width - margin;
-        y = Math.random() * window.innerHeight;
-        vx = speed;
-        vy = (Math.random() - 0.5) * speed;
-    }
-
-    if (Math.abs(vx) < 0.45) vx = vx < 0 ? -0.45 : 0.45;
-    if (Math.abs(vy) < 0.45) vy = vy < 0 ? -0.45 : 0.45;
-
-    photo.src = src;
-    photo.x = x;
-    photo.y = y;
-    photo.vx = vx;
-    photo.vy = vy;
-    photo.rot = Math.random() * 360;
-    photo.vrot = (Math.random() - 0.5) * 1.2;
-    photo.el.src = src;
-    photo.el.style.left = `${photo.x}px`;
-    photo.el.style.top = `${photo.y}px`;
-    photo.el.style.transform = `rotate(${photo.rot}deg)`;
-}
-
-function initFloatingPhotos() {
-    if (!isEffectEnabled('floatingPhotos')) return;
-    if (floatingPhotos.length > 0) return; 
-    if (floatingPhotoLimit === 0) return;
-    
-    for (let i = 0; i < floatingPhotoLimit; i++) {
-        const img = document.createElement('img');
-        img.className = 'floating-photo';
-        const pObj = { el: img, src: '', x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0, isZoomed: false, saved: null };
-
-        img.onclick = (e) => {
-            e.stopPropagation();
-            togglePhotoZoom(pObj);
-        };
-
-        document.body.appendChild(img);
-        floatingPhotos.push(pObj);
-        resetFloatingPhoto(pObj, pickFloatingPhotoSource(pObj), true);
-    }
-    photoPhysicsFrame = requestAnimationFrame(updateFloatingPhotos);
-}
-
-function updateFloatingPhotos() {
-    if (!isEffectEnabled('floatingPhotos')) {
-        removeFloatingPhotos();
-        return;
-    }
-    floatingPhotos.forEach(p => {
-        if (p.isZoomed) return;
-        
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.vrot;
-
-        const w = p.el.offsetWidth || 100;
-        const h = p.el.offsetHeight || 100;
-
-        if (
-            p.x > window.innerWidth + 120 ||
-            p.x + w < -120 ||
-            p.y > window.innerHeight + 120 ||
-            p.y + h < -120
-        ) {
-            resetFloatingPhoto(p, pickFloatingPhotoSource(p));
-            return;
-        }
-
-        p.el.style.left = p.x + 'px';
-        p.el.style.top = p.y + 'px';
-        p.el.style.transform = `rotate(${p.rot}deg)`;
-    });
-    photoPhysicsFrame = requestAnimationFrame(updateFloatingPhotos);
-}
-
-function removeFloatingPhotos() {
-    cancelAnimationFrame(photoPhysicsFrame);
-    floatingPhotos.forEach(p => p.el.remove());
-    floatingPhotos = [];
-    const overlay = document.getElementById('photo-zoom-overlay');
-    if(overlay) overlay.classList.remove('active');
-}
-
-function togglePhotoZoom(p) {
-    if (!isEffectEnabled('floatingPhotos')) return;
-    const overlay = document.getElementById('photo-zoom-overlay');
-    if (!p.isZoomed) {
-        closeAllPhotoZooms(); 
-        p.isZoomed = true;
-        overlay.classList.add('active');
-        
-        p.saved = { left: p.el.style.left, top: p.el.style.top, transform: p.el.style.transform };
-        p.el.classList.add('zoomed');
-        
-        setTimeout(() => {
-            // Tính toán tự động tỷ lệ phóng to sao cho vừa khít 85% màn hình (không bị lố)
-            const w = p.el.offsetWidth;
-            const h = p.el.offsetHeight;
-            const scaleX = (window.innerWidth * 0.85) / w;
-            const scaleY = (window.innerHeight * 0.85) / h;
-            const scale = Math.min(scaleX, scaleY);
-
-            p.el.style.left = '50%';
-            p.el.style.top = '50%';
-            // Khi zoom lên sẽ xóa góc nghiêng (rotate) để ảnh thẳng thớm
-            p.el.style.transform = `translate(-50%, -50%) scale(${scale})`;
-        }, 20);
-    } else {
-        overlay.classList.remove('active');
-        p.el.style.left = p.saved.left;
-        p.el.style.top = p.saved.top;
-        p.el.style.transform = p.saved.transform;
-        
-        setTimeout(() => {
-            p.el.classList.remove('zoomed');
-            p.isZoomed = false;
-        }, 500); 
-    }
-}
-
-function closeAllPhotoZooms() {
-    floatingPhotos.forEach(p => { if (p.isZoomed) togglePhotoZoom(p); });
-}
 // ============================================================
 // TYPING VÀ MỞ ZOOM AVATAR
 // ============================================================

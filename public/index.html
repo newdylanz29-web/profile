@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>HolyFox | Profile</title>
+    <title>Profile | Dev by Duylam | ඞ | </title>
     <link rel="icon" href="avt.png" type="image/png">
     
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="styles.css?v=20260813">
+    <link rel="stylesheet" href="styles.css?v=20261220-xmas">
 </head>
 <body oncontextmenu="return false">
 
@@ -17,7 +17,9 @@
     <canvas id="lightning-canvas"></canvas>
     <canvas id="rain-canvas"></canvas>
     <canvas id="aurora-canvas"></canvas>
+    <canvas id="frost-canvas" aria-hidden="true"></canvas>
     <canvas id="particle-canvas"></canvas>
+    <div class="xmas-lights" id="xmas-lights" aria-hidden="true"></div>
 
     <button class="dynamic-edit-toggle hover-target" type="button" id="dynamic-edit-toggle" aria-label="Cài đặt hiệu ứng">
         <i class="fa-solid fa-gear"></i>
@@ -53,8 +55,6 @@
         </ul>
     </div>
 
-    <div id="photo-zoom-overlay" onclick="closeAllPhotoZooms()"></div>
-
     <div id="secret-modal">
         <div class="secret-box">
             <div class="secret-title">RESTRICTED AREA</div>
@@ -75,24 +75,6 @@
                 <button class="secret-submit hover-target" type="button" onclick="submitSecretStep()">NEXT</button>
                 <button class="secret-cancel-btn hover-target" type="button" onclick="closeSecret()">CANCEL</button>
             </div>
-        </div>
-    </div>
-
-    <div id="secret-album" aria-hidden="true">
-        <div class="album-shell">
-            <button class="album-close hover-target" type="button" id="album-close" aria-label="Đóng album">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-            <button class="album-nav album-prev hover-target" type="button" id="album-prev" aria-label="Ảnh trước">
-                <i class="fa-solid fa-chevron-left"></i>
-            </button>
-            <div class="album-card" id="album-card">
-                <img class="album-card-img" id="album-card-img" alt="Album photo">
-            </div>
-            <button class="album-nav album-next hover-target" type="button" id="album-next" aria-label="Ảnh sau">
-                <i class="fa-solid fa-chevron-right"></i>
-            </button>
-            <div class="album-counter" id="album-counter">1 / 1</div>
         </div>
     </div>
 
@@ -172,6 +154,12 @@
     <div id="profile-card">
         <div class="avatar-wrapper">
             <div class="avatar-hover-bubble">Click thử xem! ✨</div>
+            <svg class="xmas-santa-hat" viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M12 40 C16 18, 36 10, 52 22 C44 26, 40 34, 42 41 Z" fill="#d92b3a"/>
+                <path d="M12 40 C18 22, 34 14, 48 21 C38 22, 26 28, 22 40 Z" fill="#f24452"/>
+                <rect x="8" y="38" width="38" height="10" rx="5" fill="#f7f9fc"/>
+                <circle cx="53" cy="23" r="6" fill="#ffffff"/>
+            </svg>
             <img src="avt.png" class="avatar hover-target" alt="Avatar" onclick="openZoom(event)">
         </div>
         
@@ -214,7 +202,7 @@
                 <div class="tooltip">Gmail</div>
             </li>
             <li class="icon-content">
-                <a href="https://github.com/Foxkun-dev" target="_blank" rel="noopener noreferrer" aria-label="GitHub" data-social="github" class="hover-target">
+                <a href="https://github.com/newdylanz29-web" target="_blank" rel="noopener noreferrer" aria-label="GitHub" data-social="github" class="hover-target">
                     <div class="filled"></div>
                     <i class="fab fa-github"></i>
                 </a>
@@ -248,13 +236,6 @@
                 <span>Restricted</span>
                 <span>Area</span>
             </div>
-        </button>
-
-        <button id="album-btn-trigger" class="hover-target" type="button" onclick="openAlbum()" aria-label="Xem album">
-            <span class="album-logo">
-                <i class="fa-solid fa-images"></i>
-            </span>
-            <span class="button-text">Xem album</span>
         </button>
 
         <div class="player-area">
@@ -304,7 +285,7 @@
         <span id="like-count">--</span>
     </button>
 
-    <script src="profile-data.js?v=20261220-3"></script>
-    <script src="app.js?v=20261220"></script>
+    <script src="profile-data.js?v=20261220-xmas"></script>
+    <script src="app.js?v=20261220-xmas"></script>
 </body>
 </html>

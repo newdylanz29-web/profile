@@ -97,6 +97,39 @@ export function getClientIp(request) {
     return "unknown";
 }
 
+export function normalizeClientIp(ip) {
+    const raw = String(ip || "").trim().toLowerCase();
+    if (!raw || raw === "unknown") return "unknown";
+    if (!raw.includes(":")) return raw;
+    // Normalize IPv6 to /64 network prefix so temporary privacy address rotation on the same device/router still matches.
+    const clean = raw.split("%")[0];
+    const [left = "", right = ""] = clean.split("::");
+    const leftParts = left ? left.split(":").filter(Boolean) : [];
+    const rightParts = right ? right.split(":").filter(Boolean) : [];
+    const missing = Math.max(0, 8 - leftParts.length - rightParts.length);
+    const full = clean.includes("::")
+        ? [...leftParts, ...Array(missing).fill("0"), ...rightParts]
+        : leftParts;
+    if (full.length < 4) return clean;
+    return full.slice(0, 4).map(part => part.padStart(4, "0")).join(":") + "::/64";
+}
+
+export const VISITOR_COOKIE_NAME = "holyfox_vid";
+const VISITOR_ID_PATTERN = /^[a-zA-Z0-9_-]{16,64}$/;
+
+export function resolveVisitorIdentity(request) {
+    const cookies = parseCookies(request);
+    const cookieId = String(cookies[VISITOR_COOKIE_NAME] || "").trim();
+    const headerId = String(request.headers.get("X-Visitor-Id") || "").trim();
+    const existingId = VISITOR_ID_PATTERN.test(cookieId)
+        ? cookieId
+        : (VISITOR_ID_PATTERN.test(headerId) ? headerId : "");
+    const visitorId = existingId || crypto.randomUUID().replace(/-/g, "");
+    const isHttps = String(request.url || "").startsWith("https://");
+    const cookieHeader = `${VISITOR_COOKIE_NAME}=${encodeURIComponent(visitorId)}; Max-Age=31536000; Path=/; HttpOnly; SameSite=Lax${isHttps ? "; Secure" : ""}`;
+    return { visitorId, cookieHeader };
+}
+
 export async function sha256Hex(value) {
     const buffer = await crypto.subtle.digest("SHA-256", encoder.encode(value));
     return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, "0")).join("");
