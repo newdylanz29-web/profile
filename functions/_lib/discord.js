@@ -254,6 +254,28 @@ export async function refreshDiscordToken({ refreshToken, config }) {
     return response.json();
 }
 
+const appIconCache = new Map();
+
+async function fetchDiscordAppIcon(appId) {
+    const id = String(appId || "").trim();
+    if (!id || !/^\d+$/.test(id)) return "";
+    if (appIconCache.has(id)) return appIconCache.get(id);
+    try {
+        const res = await fetch(`${DISCORD_API_BASE}/applications/${id}/rpc`, {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(1500)
+        });
+        if (!res.ok) return "";
+        const data = await res.json();
+        const hash = data?.icon || data?.cover_image || "";
+        const url = hash ? `${DISCORD_CDN_BASE}/app-icons/${id}/${hash}.png?size=160` : "";
+        appIconCache.set(id, url);
+        return url;
+    } catch {
+        return "";
+    }
+}
+
 export async function fetchDiscordPresence(config) {
     if (!config.useLanyard || !config.lanyardUserId) return null;
 
@@ -265,9 +287,17 @@ export async function fetchDiscordPresence(config) {
         if (!response.ok) return null;
         const payload = await response.json();
         if (!payload?.success || !payload?.data) return null;
+
+        const rawActivities = Array.isArray(payload.data.activities) ? payload.data.activities : [];
+        const activities = await Promise.all(rawActivities.map(async (act) => {
+            if (!act || act.type === 4 || act.assets?.large_image || !act.application_id) return act;
+            const appIconUrl = await fetchDiscordAppIcon(act.application_id);
+            return appIconUrl ? { ...act, app_icon_url: appIconUrl } : act;
+        }));
+
         return {
             status: payload.data.discord_status || "offline",
-            activities: Array.isArray(payload.data.activities) ? payload.data.activities : [],
+            activities,
             activeOnMobile: payload.data.active_on_discord_mobile === true,
             activeOnDesktop: payload.data.active_on_discord_desktop === true,
             activeOnWeb: payload.data.active_on_discord_web === true,

@@ -15,6 +15,7 @@ const staticItems = [
     "background.webm",
     "background.mp4",
     "badges",
+    "pets",
     "music",
     "musicpt"
 ];

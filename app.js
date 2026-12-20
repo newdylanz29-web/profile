@@ -340,8 +340,8 @@ function pickDiscordActivity(presence) {
         details: activity.details || '',
         state: activity.state || '',
         start: getActivityStartMs(activity),
-        largeImage: resolveDiscordActivityAsset(activity, largeAsset),
-        largeText: activity.assets?.large_text || activity.assets?.largeText || '',
+        largeImage: resolveDiscordActivityAsset(activity, largeAsset) || activity.app_icon_url || '',
+        largeText: activity.assets?.large_text || activity.assets?.largeText || activity.name || '',
         smallImage: resolveDiscordActivityAsset(activity, smallAsset),
         smallText: activity.assets?.small_text || activity.assets?.smallText || ''
     };
@@ -357,8 +357,16 @@ function updateDiscordActivityClock() {
 
 function renderDiscordActivity(presence) {
     const container = document.getElementById('discord-activity');
+    const strip = document.getElementById('discord-strip');
+    const corner = document.getElementById('discord-rpc-corner');
     if (!container) return;
     container.replaceChildren();
+    if (corner) {
+        corner.replaceChildren();
+        corner.hidden = true;
+    }
+    strip?.classList.remove('has-rpc-art');
+
     const activity = pickDiscordActivity(presence);
     currentDiscordActivityStart = Number(activity?.start || 0);
     clearInterval(discordActivityTimer);
@@ -373,23 +381,30 @@ function renderDiscordActivity(presence) {
 
     const card = document.createElement('div');
     const copy = document.createElement('div');
-    card.className = activity.largeImage || activity.smallImage ? 'discord-activity-card' : 'discord-activity-card no-art';
+    card.className = 'discord-activity-card';
     copy.className = 'discord-activity-copy';
 
-    if (activity.largeImage || activity.smallImage) {
+    if (corner && (activity.largeImage || activity.smallImage)) {
         const mainImage = activity.largeImage || activity.smallImage;
         const overlayImage = activity.largeImage ? activity.smallImage : '';
-        const art = document.createElement('div');
-        art.className = 'discord-activity-art';
         if (mainImage) {
             const large = document.createElement('img');
             large.className = 'discord-activity-large';
             large.src = mainImage;
             large.alt = activity.largeText || `${activity.name} activity image`;
             large.title = activity.largeText || activity.name;
-            large.onerror = () => { large.style.opacity = '0'; };
-            large.onload = () => { large.style.opacity = '1'; };
-            art.appendChild(large);
+            large.onerror = () => {
+                corner.hidden = true;
+                strip?.classList.remove('has-rpc-art');
+            };
+            large.onload = () => {
+                large.style.opacity = '1';
+                corner.hidden = false;
+                strip?.classList.add('has-rpc-art');
+            };
+            corner.appendChild(large);
+            corner.hidden = false;
+            strip?.classList.add('has-rpc-art');
         }
         if (overlayImage) {
             const small = document.createElement('img');
@@ -399,9 +414,8 @@ function renderDiscordActivity(presence) {
             small.title = activity.smallText || '';
             small.onerror = () => { small.style.opacity = '0'; };
             small.onload = () => { small.style.opacity = '1'; };
-            art.appendChild(small);
+            corner.appendChild(small);
         }
-        card.appendChild(art);
     }
 
     const name = document.createElement('div');
@@ -783,41 +797,74 @@ function applyProfileData() {
     setText('#secret-btn-trigger .button-text span:last-child', readData('secret.buttonLabel', 'Area'));
 }
 
-function initProfileCardEffect() {
+const profileEffectTimers = [];
+let profileEffectPlaying = false;
+
+function stopProfileCardEffect() {
+    while (profileEffectTimers.length) clearTimeout(profileEffectTimers.pop());
+    profileEffectPlaying = false;
+    const container = document.getElementById('profile-card-effect');
+    if (container) container.replaceChildren();
+}
+
+function playProfileCardEffect(forceRestart = false) {
     const container = document.getElementById('profile-card-effect');
     const cfg = readObject('discord.profileEffect', null);
     if (!container) return;
-    container.replaceChildren();
-    if (!cfg || cfg.enabled === false) return;
+    if (!cfg || cfg.enabled === false || !isEffectEnabled('profileEffect')) {
+        stopProfileCardEffect();
+        return;
+    }
+    if (profileEffectPlaying && !forceRestart) return;
+    stopProfileCardEffect();
+    profileEffectPlaying = true;
 
-    const layers = Array.isArray(cfg.layers)
-        ? cfg.layers
-        : [
-            ...(cfg.introUrl ? [{ src: cfg.introUrl, durationMs: Number(cfg.introDurationMs || 0), opacity: cfg.opacity ?? 0.92 }] : []),
-            ...(cfg.loopUrl ? [{ src: cfg.loopUrl, delayMs: Number(cfg.loopDelayMs || 0), opacity: cfg.opacity ?? 0.85 }] : []),
-            ...(cfg.staticUrl ? [{ src: cfg.staticUrl, opacity: cfg.opacity ?? 0.85 }] : [])
-        ];
+    const layers = Array.isArray(cfg.layers) ? cfg.layers : [];
+    const schedule = (fn, ms) => {
+        const id = setTimeout(fn, ms);
+        profileEffectTimers.push(id);
+        return id;
+    };
 
-    layers.forEach(layer => {
+    layers.forEach((layer, idx) => {
         if (!layer?.src) return;
+        const targetOpacity = String(layer.opacity ?? 0.88);
+        const startMs = Math.max(0, Number(layer.startMs || 0));
+        const durationMs = Math.max(0, Number(layer.durationMs || 0));
+        const loopDelayMs = Math.max(0, Number(layer.loopDelayMs || 0));
+        const shouldLoop = layer.loop !== false;
+
         const img = document.createElement('img');
         img.className = 'profile-card-effect-layer';
         img.alt = '';
-        img.style.opacity = layer.delayMs ? '0' : String(layer.opacity ?? 0.88);
-        img.src = layer.src;
+        img.style.zIndex = String(layer.zIndex || (100 + idx));
+        img.style.opacity = '0';
         container.appendChild(img);
 
-        if (layer.delayMs > 0) {
-            setTimeout(() => { img.style.opacity = String(layer.opacity ?? 0.88); }, layer.delayMs);
-        }
-        if (layer.durationMs > 0) {
-            setTimeout(() => { img.style.opacity = '0'; }, layer.durationMs);
-        }
+        const startLayer = () => {
+            if (!profileEffectPlaying) return;
+            img.src = '';
+            img.src = layer.src;
+            img.style.opacity = targetOpacity;
+
+            if (!shouldLoop && durationMs > 0) {
+                schedule(() => {
+                    img.style.opacity = '0';
+                }, durationMs);
+            } else if (shouldLoop && loopDelayMs > 0 && durationMs > 0) {
+                schedule(() => {
+                    img.style.opacity = '0';
+                    schedule(startLayer, loopDelayMs);
+                }, durationMs);
+            }
+        };
+
+        if (startMs > 0) schedule(startLayer, startMs);
+        else startLayer();
     });
 }
 
 applyProfileData();
-initProfileCardEffect();
 
 const VISITOR_STORAGE_KEY = 'holyfox-visitor-id-v1';
 
@@ -951,6 +998,8 @@ const defaultEffectSettings = {
     weather: 'snow',
     christmasTheme: true,
     frostGlass: true,
+    profileEffect: true,
+    cardPet: true,
     aurora: true,
     lightning: true,
     particles: true,
@@ -970,15 +1019,19 @@ const effectBodyClasses = {
     musicAnimations: 'fx-music-animations-off',
     introAnimations: 'fx-intro-animations-off',
     letterAnimations: 'fx-letter-animations-off',
-    frostGlass: 'fx-frost-off'
+    frostGlass: 'fx-frost-off',
+    profileEffect: 'fx-profile-effect-off',
+    cardPet: 'fx-card-pet-off'
 };
 const effectSettingsItems = readArray('effects.settings', [
     { key: 'christmasTheme', label: 'Chủ đề Giáng sinh' },
     { key: 'frostGlass', label: 'Kính mờ sương (lau được)' },
+    { key: 'profileEffect', label: 'Hiệu ứng hồ sơ Làng Chài' },
+    { key: 'cardPet', label: 'Pet Yasuo trên card' },
     { key: 'aurora', label: 'Aurora nền' },
     { key: 'lightning', label: 'Sấm chớp' },
     { key: 'particles', label: 'Hiệu ứng khi click' },
-    { key: 'oneko', label: 'Pet chạy theo chuột' },
+    { key: 'oneko', label: 'Pet mèo chạy theo chuột' },
     { key: 'lightBackground', label: 'Ảnh nền nhẹ' },
     { key: 'typing', label: 'Gõ chữ tên' },
     { key: 'musicAnimations', label: 'Animation nhạc' },
@@ -1058,6 +1111,8 @@ function applyEffectSettings() {
     if (!isEffectEnabled('particles')) clearEffectCanvas('particle-canvas');
     if (!isEffectEnabled('frostGlass')) clearEffectCanvas('frost-canvas');
     else if (document.body.classList.contains('profile-ready')) startFrostCondensation(false);
+    if (!isEffectEnabled('profileEffect')) stopProfileCardEffect();
+    else if (document.body.classList.contains('profile-ready')) playProfileCardEffect(false);
     const bubble = document.getElementById('oneko-bubble');
     if (!isEffectEnabled('oneko') && bubble) bubble.classList.remove('show');
 }
@@ -2455,8 +2510,352 @@ function safePlay() {
 let hasEnteredProfile = false;
 overlay.addEventListener('click', () => {
     if (hasEnteredProfile) return; hasEnteredProfile = true; overlay.style.pointerEvents = 'none'; overlay.style.opacity = 0;
-    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); startFrostCondensation(true); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
+    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); startFrostCondensation(true); playProfileCardEffect(true); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
 });
+
+// ============================================================
+// INTERACTIVE CARD-PERCHING CHIBI YASUO PET (ZYO-STYLE MECHANICS)
+// ============================================================
+(function initYasuoCardPet() {
+    const profileCard = document.getElementById('profile-card');
+    if (!profileCard) return;
+
+    const layer = document.createElement('div');
+    layer.id = 'yasuo-pet-layer';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'yasuo-pet-wrap';
+
+    const sprite = document.createElement('div');
+    sprite.className = 'yasuo-sprite';
+
+    const boombox = document.createElement('div');
+    boombox.className = 'yasuo-boombox';
+    boombox.innerHTML = `<svg viewBox="0 0 32 24" width="30" height="24" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+        <rect x="8" y="2" width="16" height="2" fill="#2c2f38"/>
+        <rect x="7" y="4" width="2" height="4" fill="#2c2f38"/>
+        <rect x="23" y="4" width="2" height="4" fill="#2c2f38"/>
+        <rect x="2" y="7" width="28" height="15" rx="2" fill="#d93240"/>
+        <rect x="3" y="8" width="26" height="3" fill="#ff5e6c"/>
+        <rect x="4" y="12" width="8" height="8" fill="#1e222b"/>
+        <rect x="5" y="13" width="6" height="6" fill="#3a4152"/>
+        <rect x="7" y="15" width="2" height="2" fill="#ffd166"/>
+        <rect x="20" y="12" width="8" height="8" fill="#1e222b"/>
+        <rect x="21" y="13" width="6" height="6" fill="#3a4152"/>
+        <rect x="23" y="15" width="2" height="2" fill="#ffd166"/>
+        <rect x="13" y="13" width="6" height="5" fill="#232833"/>
+        <rect x="14" y="14" width="4" height="2" fill="#7be8ff"/>
+    </svg>`;
+
+    wrap.appendChild(sprite);
+    wrap.appendChild(boombox);
+    layer.appendChild(wrap);
+    document.body.appendChild(layer);
+
+    // Frame indices in pets/yasuo-sheet.png (8 horizontal frames)
+    const FRAME = { IDLE: 0, WALK1: 1, WALK2: 2, RUN: 3, LIE: 4, MUSIC: 5, ANGRY: 6, GRABBED: 7 };
+    const getPetSize = () => (window.innerWidth <= 768 ? 66 : 82);
+
+    let x = window.innerWidth / 2;
+    let y = 120;
+    let vx = 0;
+    let vy = 0;
+    let facing = 1; // 1 = right, -1 = left
+    let state = 'idle'; // idle | walk | run | lie | music | angry | grabbed | falling
+    let stateUntil = 0;
+    let animTick = 0;
+    let lastTs = performance.now();
+    let initializedPos = false;
+    let lastNoteAt = 0;
+
+    // Drag / click state
+    let pointerDown = false;
+    let dragging = false;
+    let pointerId = null;
+    let downX = 0;
+    let downY = 0;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    let dragTilt = 0;
+
+    function getSurface() {
+        const rect = profileCard.getBoundingClientRect();
+        if (!rect || rect.width < 60 || rect.height < 60) return null;
+        const size = getPetSize();
+        const pad = Math.min(34, rect.width * 0.12);
+        return {
+            minX: rect.left + pad,
+            maxX: rect.right - pad,
+            groundY: rect.top - size + 7,
+            rect
+        };
+    }
+
+    function setFrame(frameIdx) {
+        const pct = (frameIdx / 7) * 100;
+        sprite.style.backgroundPosition = `${pct}% 0%`;
+    }
+
+    function spawnProp(symbol, px, py, color = '#fff') {
+        const el = document.createElement('div');
+        el.className = 'yasuo-prop-pop';
+        el.textContent = symbol;
+        el.style.left = `${px}px`;
+        el.style.top = `${py}px`;
+        el.style.color = color;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 920);
+    }
+
+    function spawnMusicNote(px, py) {
+        const notes = ['♪', '♫', '♬'];
+        const el = document.createElement('div');
+        el.className = 'yasuo-note-float';
+        el.textContent = notes[Math.floor(Math.random() * notes.length)];
+        el.style.left = `${px + (Math.random() * 18 - 9)}px`;
+        el.style.top = `${py}px`;
+        el.style.setProperty('--drift', `${Math.round((Math.random() - 0.5) * 34)}px`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1380);
+    }
+
+    function isMusicPlaying() {
+        return Boolean(currentAudio && !currentAudio.paused && !currentAudio.ended);
+    }
+
+    function pickNextState(now, surface) {
+        const roll = Math.random();
+        if (isMusicPlaying() && roll < 0.34) {
+            state = 'music';
+            vx = 0;
+            stateUntil = now + 4200 + Math.random() * 3200;
+            return;
+        }
+        if (roll < 0.28) {
+            state = 'idle';
+            vx = 0;
+            stateUntil = now + 1800 + Math.random() * 2400;
+        } else if (roll < 0.62) {
+            state = 'walk';
+            const span = surface.maxX - surface.minX;
+            if (x < surface.minX + span * 0.2) facing = 1;
+            else if (x > surface.maxX - span * 0.2) facing = -1;
+            else facing = Math.random() < 0.5 ? -1 : 1;
+            vx = facing * (46 + Math.random() * 26);
+            stateUntil = now + 2000 + Math.random() * 2600;
+        } else if (roll < 0.82) {
+            state = 'run';
+            const span = surface.maxX - surface.minX;
+            if (x < surface.minX + span * 0.3) facing = 1;
+            else if (x > surface.maxX - span * 0.3) facing = -1;
+            else facing = Math.random() < 0.5 ? -1 : 1;
+            vx = facing * (125 + Math.random() * 45);
+            stateUntil = now + 1100 + Math.random() * 1300;
+        } else {
+            state = 'lie';
+            vx = 0;
+            stateUntil = now + 3600 + Math.random() * 3000;
+        }
+    }
+
+    function hitTestPet(clientX, clientY) {
+        if (!isEffectEnabled('cardPet') || !document.body.classList.contains('profile-ready')) return false;
+        const size = getPetSize();
+        const left = x - size / 2;
+        const top = y;
+        return clientX >= left - 6 && clientX <= left + size + 6 && clientY >= top - 4 && clientY <= top + size + 6;
+    }
+
+    window.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        if (!hitTestPet(e.clientX, e.clientY)) return;
+        pointerDown = true;
+        dragging = false;
+        pointerId = e.pointerId;
+        downX = e.clientX;
+        downY = e.clientY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        dragOffsetX = x - e.clientX;
+        dragOffsetY = y - e.clientY;
+        dragTilt = 0;
+    }, { passive: true });
+
+    window.addEventListener('pointermove', (e) => {
+        if (!pointerDown || e.pointerId !== pointerId) return;
+        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (!dragging && dist > 8) {
+            dragging = true;
+            state = 'grabbed';
+            vx = 0;
+            vy = 0;
+            boombox.classList.remove('show');
+            spawnProp('❗', x, y - 4, '#ffd166');
+        }
+        if (dragging) {
+            const dx = e.clientX - lastPointerX;
+            const dy = e.clientY - lastPointerY;
+            x = e.clientX + dragOffsetX;
+            y = e.clientY + dragOffsetY;
+            vx = Math.max(-520, Math.min(520, dx * 28));
+            vy = Math.max(-520, Math.min(420, dy * 28));
+            dragTilt = Math.max(-24, Math.min(24, dx * 1.6));
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+        }
+    }, { passive: true });
+
+    function finishPointer(e) {
+        if (!pointerDown || (e && e.pointerId !== undefined && e.pointerId !== pointerId)) return;
+        pointerDown = false;
+        pointerId = null;
+        if (dragging) {
+            dragging = false;
+            state = 'falling';
+            dragTilt = 0;
+        } else {
+            // Clicked / tapped Yasuo -> angry slash or playful reaction!
+            const now = performance.now();
+            const isHappy = Math.random() < 0.25;
+            state = isHappy ? 'music' : 'angry';
+            vx = 0;
+            stateUntil = now + (isHappy ? 2200 : 1250);
+            spawnProp(isHappy ? '💙' : '💢', x + facing * 12, y + 6, isHappy ? '#70e1ff' : '#ff5e6c');
+            if (!isHappy) {
+                spawnProp('✦', x + facing * 26, y + 26, '#bfefff');
+            }
+        }
+    }
+
+    window.addEventListener('pointerup', finishPointer, { passive: true });
+    window.addEventListener('pointercancel', finishPointer, { passive: true });
+
+    function tick(now) {
+        const dt = Math.min((now - lastTs) / 1000, 0.05);
+        lastTs = now;
+        requestAnimationFrame(tick);
+
+        if (!isEffectEnabled('cardPet') || !document.body.classList.contains('profile-ready')) {
+            boombox.classList.remove('show');
+            return;
+        }
+
+        const surface = getSurface();
+        if (!surface) return;
+        const size = getPetSize();
+
+        if (!initializedPos) {
+            x = surface.minX + (surface.maxX - surface.minX) * 0.28;
+            y = surface.groundY;
+            stateUntil = now + 2200;
+            initializedPos = true;
+        }
+
+        animTick += dt;
+
+        if (state === 'grabbed') {
+            setFrame(FRAME.GRABBED);
+            boombox.classList.remove('show');
+        } else if (state === 'falling') {
+            vy += 1250 * dt;
+            x += vx * dt;
+            y += vy * dt;
+            vx *= 0.99;
+
+            // Bounce gently off screen edges
+            if (x < size * 0.5) { x = size * 0.5; vx = Math.abs(vx) * 0.55; }
+            if (x > window.innerWidth - size * 0.5) { x = window.innerWidth - size * 0.5; vx = -Math.abs(vx) * 0.55; }
+
+            // Land on top of profile card if falling across its top border
+            if (vy >= 0 && x >= surface.minX - 18 && x <= surface.maxX + 18 && y >= surface.groundY - 12 && y <= surface.groundY + 42) {
+                x = Math.max(surface.minX, Math.min(surface.maxX, x));
+                y = surface.groundY;
+                vx = 0;
+                vy = 0;
+                state = 'idle';
+                stateUntil = now + 1100;
+                spawnProp('✦', x, y + size - 14, '#d9f4ff');
+            } else if (y > window.innerHeight - size + 6) {
+                // Dropped past the card: bounce back up gracefully onto the card's top edge!
+                x = Math.max(surface.minX, Math.min(surface.maxX, x));
+                y = surface.groundY;
+                vx = 0;
+                vy = 0;
+                state = 'angry';
+                stateUntil = now + 1100;
+                spawnProp('💢', x, y + 6, '#ff5e6c');
+            }
+            setFrame(FRAME.GRABBED);
+            boombox.classList.remove('show');
+        } else {
+            // Perched on top edge of #profile-card
+            y = surface.groundY;
+            if (state === 'walk' || state === 'run') {
+                x += vx * dt;
+                if (x <= surface.minX) {
+                    x = surface.minX;
+                    facing = 1;
+                    vx = Math.abs(vx);
+                } else if (x >= surface.maxX) {
+                    x = surface.maxX;
+                    facing = -1;
+                    vx = -Math.abs(vx);
+                }
+            } else {
+                x = Math.max(surface.minX, Math.min(surface.maxX, x));
+            }
+
+            if (now >= stateUntil) {
+                pickNextState(now, surface);
+            }
+
+            if (state === 'music' && !isMusicPlaying() && stateUntil - now > 1800) {
+                state = 'idle';
+                stateUntil = now + 1400;
+            }
+
+            if (state === 'idle') {
+                setFrame(FRAME.IDLE);
+            } else if (state === 'walk') {
+                const cycle = [FRAME.WALK1, FRAME.IDLE, FRAME.WALK2, FRAME.IDLE];
+                setFrame(cycle[Math.floor(animTick * 6) % cycle.length]);
+            } else if (state === 'run') {
+                const cycle = [FRAME.RUN, FRAME.WALK2, FRAME.RUN, FRAME.WALK1];
+                setFrame(cycle[Math.floor(animTick * 10) % cycle.length]);
+            } else if (state === 'lie') {
+                setFrame(FRAME.LIE);
+            } else if (state === 'angry') {
+                setFrame(FRAME.ANGRY);
+            } else if (state === 'music') {
+                setFrame(Math.floor(animTick * 4.5) % 2 === 0 ? FRAME.MUSIC : FRAME.IDLE);
+                if (now - lastNoteAt > 620) {
+                    lastNoteAt = now;
+                    const bx = x + (facing > 0 ? -size * 0.42 : size * 0.42);
+                    spawnMusicNote(bx, y + size * 0.35);
+                }
+            }
+
+            if (state === 'music' && isMusicPlaying()) {
+                boombox.style.left = facing > 0 ? '-24px' : 'auto';
+                boombox.style.right = facing > 0 ? 'auto' : '-24px';
+                boombox.classList.add('show');
+            } else {
+                boombox.classList.remove('show');
+            }
+        }
+
+        const bob = (state === 'walk' || state === 'run')
+            ? -Math.abs(Math.sin(animTick * (state === 'run' ? 14 : 9))) * (state === 'run' ? 4 : 2.5)
+            : (state === 'music' ? -Math.abs(Math.sin(animTick * 7)) * 4 : 0);
+
+        wrap.style.transform = `translate3d(${Math.round(x - size / 2)}px, ${Math.round(y + bob)}px, 0)`;
+        sprite.style.transform = `scaleX(${facing}) rotate(${state === 'grabbed' ? dragTilt : 0}deg)`;
+    }
+
+    requestAnimationFrame(tick);
+})();
 
 playBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!currentAudio || currentAudio.paused) safePlay(); else { currentAudio.pause(); setPlaying(false); } });
 nextBtn.addEventListener('click', (e) => { e.stopPropagation(); index = (index + 1) % songs.length; load(index); safePlay(); });

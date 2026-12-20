@@ -48,6 +48,38 @@ window.PROFILE_DATA = {
         refreshMs: 60000,
         showConnectButton: true,
         spotifyIcon: "https://open.spotifycdn.com/cdn/images/favicon32.b64ecc03.png",
+        profileEffect: {
+            enabled: true,
+            name: "Fishing Village (Làng Chài)",
+            layers: [
+                {
+                    src: "https://cdn.discordapp.com/assets/content/601b0c9add9f16733efc49b8efec089e9d4f8a9a7a2951219fb4462fa05aa472",
+                    startMs: 0,
+                    durationMs: 9083,
+                    loop: false,
+                    zIndex: 100,
+                    opacity: 0.92
+                },
+                {
+                    src: "https://cdn.discordapp.com/assets/content/6a04b6c7bef602c0b9faaf4efa7f8a195ed512c016fe2cd04449c43c131b2041",
+                    startMs: 11000,
+                    durationMs: 6000,
+                    loopDelayMs: 4500,
+                    loop: true,
+                    zIndex: 101,
+                    opacity: 0.88
+                },
+                {
+                    src: "https://cdn.discordapp.com/assets/content/3cf8db204dd62ee650d810caea3120b725f2afd531b406349f472b1487fc6e12",
+                    startMs: 9000,
+                    durationMs: 6000,
+                    loopDelayMs: 0,
+                    loop: true,
+                    zIndex: 102,
+                    opacity: 0.88
+                }
+            ]
+        },
         extraBadges: [
             { id: "account_age", label: "Account Age: Redwood (6 Years)", imageUrl: "https://cdn.discordapp.com/assets/content/6b0f2ed5be272942eeabea3a0289027d164c7b1ce6a76166d1c928a57db762c5.svg" },
             { id: "game_time", label: "Game Time: Unshakeable", imageUrl: "https://cdn.discordapp.com/assets/content/2bddcbc9f9959dab805eb7196c8112ce9dc68b09766c8193ab499b1870e44ac7.svg" },
@@ -183,10 +215,12 @@ window.PROFILE_DATA = {
         settings: [
             { key: "christmasTheme", label: "Chủ đề Giáng sinh" },
             { key: "frostGlass", label: "Kính mờ sương (lau được)" },
+            { key: "profileEffect", label: "Hiệu ứng hồ sơ Làng Chài" },
+            { key: "cardPet", label: "Pet Yasuo trên card" },
             { key: "aurora", label: "Aurora nền" },
             { key: "lightning", label: "Sấm chớp" },
             { key: "particles", label: "Hiệu ứng khi click" },
-            { key: "oneko", label: "Pet chạy theo chuột" },
+            { key: "oneko", label: "Pet mèo chạy theo chuột" },
             { key: "lightBackground", label: "Ảnh nền nhẹ" },
             { key: "typing", label: "Gõ chữ tên" },
             { key: "musicAnimations", label: "Animation nhạc" },
