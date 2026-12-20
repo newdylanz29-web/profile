@@ -8,7 +8,7 @@
     
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="styles.css?v=20261220-glass">
+    <link rel="stylesheet" href="styles.css?v=20261220-frame">
 </head>
 <body oncontextmenu="return false">
 
@@ -152,6 +152,7 @@
     </div>
 
     <div id="profile-card">
+        <div class="profile-card-effect" id="profile-card-effect" aria-hidden="true"></div>
         <div class="avatar-wrapper">
             <div class="avatar-hover-bubble">Click thử xem! ✨</div>
             <svg class="xmas-santa-hat" viewBox="0 0 64 64" aria-hidden="true">
@@ -161,6 +162,7 @@
                 <circle cx="53" cy="23" r="6" fill="#ffffff"/>
             </svg>
             <img src="avt.png" class="avatar hover-target" alt="Avatar" onclick="openZoom(event)">
+            <img id="profile-avatar-decoration" class="profile-avatar-decoration" alt="" hidden>
         </div>
         
         <div class="typing-container">
@@ -286,6 +288,6 @@
     </button>
 
     <script src="profile-data.js?v=20261220-xmas"></script>
-    <script src="app.js?v=20261220-frostfix"></script>
+    <script src="app.js?v=20261220-frame"></script>
 </body>
 </html>

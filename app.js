@@ -490,6 +490,9 @@ function renderDiscordProfile(payload) {
     if (avatar && user.avatarUrl) avatar.src = user.avatarUrl;
     if (avatar) avatar.alt = `${displayName} Discord avatar`;
 
+    const profileDecoration = document.getElementById('profile-avatar-decoration');
+    const avatarWrapper = document.querySelector('#profile-card .avatar-wrapper');
+
     if (decoration) {
         if (user.decorationUrl) {
             decoration.src = user.decorationUrl;
@@ -497,6 +500,17 @@ function renderDiscordProfile(payload) {
         } else {
             decoration.hidden = true;
             decoration.removeAttribute('src');
+        }
+    }
+    if (profileDecoration) {
+        if (user.decorationUrl) {
+            profileDecoration.src = user.decorationUrl;
+            profileDecoration.hidden = false;
+            avatarWrapper?.classList.add('has-discord-frame');
+        } else {
+            profileDecoration.hidden = true;
+            profileDecoration.removeAttribute('src');
+            avatarWrapper?.classList.remove('has-discord-frame');
         }
     }
 
@@ -547,9 +561,16 @@ function renderDiscordConnect(message, state = 'needs-connect') {
         tag.classList.remove('show');
     }
     if (avatar) avatar.removeAttribute('src');
+    const profileDecoration = document.getElementById('profile-avatar-decoration');
+    const avatarWrapper = document.querySelector('#profile-card .avatar-wrapper');
     if (decoration) {
         decoration.hidden = true;
         decoration.removeAttribute('src');
+    }
+    if (profileDecoration) {
+        profileDecoration.hidden = true;
+        profileDecoration.removeAttribute('src');
+        avatarWrapper?.classList.remove('has-discord-frame');
     }
 
     if (connect) {
@@ -762,7 +783,41 @@ function applyProfileData() {
     setText('#secret-btn-trigger .button-text span:last-child', readData('secret.buttonLabel', 'Area'));
 }
 
+function initProfileCardEffect() {
+    const container = document.getElementById('profile-card-effect');
+    const cfg = readObject('discord.profileEffect', null);
+    if (!container) return;
+    container.replaceChildren();
+    if (!cfg || cfg.enabled === false) return;
+
+    const layers = Array.isArray(cfg.layers)
+        ? cfg.layers
+        : [
+            ...(cfg.introUrl ? [{ src: cfg.introUrl, durationMs: Number(cfg.introDurationMs || 0), opacity: cfg.opacity ?? 0.92 }] : []),
+            ...(cfg.loopUrl ? [{ src: cfg.loopUrl, delayMs: Number(cfg.loopDelayMs || 0), opacity: cfg.opacity ?? 0.85 }] : []),
+            ...(cfg.staticUrl ? [{ src: cfg.staticUrl, opacity: cfg.opacity ?? 0.85 }] : [])
+        ];
+
+    layers.forEach(layer => {
+        if (!layer?.src) return;
+        const img = document.createElement('img');
+        img.className = 'profile-card-effect-layer';
+        img.alt = '';
+        img.style.opacity = layer.delayMs ? '0' : String(layer.opacity ?? 0.88);
+        img.src = layer.src;
+        container.appendChild(img);
+
+        if (layer.delayMs > 0) {
+            setTimeout(() => { img.style.opacity = String(layer.opacity ?? 0.88); }, layer.delayMs);
+        }
+        if (layer.durationMs > 0) {
+            setTimeout(() => { img.style.opacity = '0'; }, layer.durationMs);
+        }
+    });
+}
+
 applyProfileData();
+initProfileCardEffect();
 
 const VISITOR_STORAGE_KEY = 'holyfox-visitor-id-v1';
 
