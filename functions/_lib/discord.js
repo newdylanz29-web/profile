@@ -6,6 +6,22 @@ export const DISCORD_PROFILE_KEY = "discord:profile";
 export const DISCORD_TOKEN_KEY = "discord:token";
 export const DISCORD_STATE_COOKIE = "holyfox_discord_state";
 
+const DISCORD_EPOCH = 1420070400000n;
+const NITRO_BADGE_URL = `${DISCORD_CDN_BASE}/assets/content/f61ddf640d11d9bdfaf9de265eb862edf28986b659e545f293b54adf229433af.svg`;
+
+const ACCOUNT_AGE_BADGES = [
+    { name: "Seed", imageUrl: `${DISCORD_CDN_BASE}/assets/content/dda73966211a0c16533f8fcd9f1f27c27a628ef562927270e79df9b9c5e6cb12.svg` },
+    { name: "Sprout", imageUrl: `${DISCORD_CDN_BASE}/assets/content/74e1884f930b0d69986f92aeea77d3ff3d3d00c540f386b63e6ebb382d5e927d.svg` },
+    { name: "Bud", imageUrl: `${DISCORD_CDN_BASE}/assets/content/217dab12dcb72d4c95f2863e9dddd5c42003345a001684ea55a736172f32eea1.svg` },
+    { name: "Sapling", imageUrl: `${DISCORD_CDN_BASE}/assets/content/26b89419a4f562ab31a1a72eac04833aa1026af937f1d53c088ec258df3db84b.svg` },
+    { name: "Blossom", imageUrl: `${DISCORD_CDN_BASE}/assets/content/1db184b6d10a61a37dc30efdc74d587560fac5291c8bb329977e93bb5a312602.svg` },
+    { name: "Redwood", imageUrl: `${DISCORD_CDN_BASE}/assets/content/6b0f2ed5be272942eeabea3a0289027d164c7b1ce6a76166d1c928a57db762c5.svg` },
+    { name: "Sequoia", imageUrl: `${DISCORD_CDN_BASE}/assets/content/c095e3e73591843a22dc979d1fcfe3d6cf6841d1f51387d208d19f8bed01deb7.svg` },
+    { name: "Bristlecone", imageUrl: `${DISCORD_CDN_BASE}/assets/content/867feeff5acd481c80bae557c586718fb5390bbaaa1cbde55fae296a7884e799.svg` },
+    { name: "Stromatolite", imageUrl: `${DISCORD_CDN_BASE}/assets/content/a6f4c487be2aa012f41f1fba40e664f914ede9251f4b967d890ab5c065a29fb7.svg` },
+    { name: "Primordial", imageUrl: `${DISCORD_CDN_BASE}/assets/content/1d8caace0299b12bcc469c35ce927e838abd9c645a22fe7c556f4394e57fa79b.svg` }
+];
+
 const USER_FLAG_BADGES = [
     { bit: 1 << 0, id: "staff", label: "Staff", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/5e74e9b61934fc1f67c65515d1f7e60d.png` },
     { bit: 1 << 1, id: "partner", label: "Partner", imageUrl: `${DISCORD_CDN_BASE}/badge-icons/3f9748e53446a137a052f3454e2de41e.png` },
@@ -104,6 +120,26 @@ export function mapDiscordBadges(publicFlags = 0) {
         .map(({ bit, ...badge }) => badge);
 }
 
+export function getDiscordAccountAgeBadge(userId, now = new Date()) {
+    if (!userId || !/^\d+$/.test(String(userId))) return null;
+    const createdMs = Number((BigInt(userId) >> 22n) + DISCORD_EPOCH);
+    if (!Number.isFinite(createdMs) || createdMs <= 0) return null;
+    const created = new Date(createdMs);
+    let years = now.getUTCFullYear() - created.getUTCFullYear();
+    const monthDiff = now.getUTCMonth() - created.getUTCMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < created.getUTCDate())) {
+        years -= 1;
+    }
+    if (years < 1) return null;
+    const clampedYears = Math.min(years, ACCOUNT_AGE_BADGES.length);
+    const tier = ACCOUNT_AGE_BADGES[clampedYears - 1];
+    return {
+        id: "account_age",
+        label: `Account Age: ${tier.name} (${years >= 10 ? "10+" : years} ${years === 1 ? "Year" : "Years"})`,
+        imageUrl: tier.imageUrl
+    };
+}
+
 export function buildPublicDiscordProfile(user, guilds = []) {
     const publicFlags = Number(user?.public_flags || 0);
     const displayName = user?.global_name || user?.username || "Discord";
@@ -118,8 +154,12 @@ export function buildPublicDiscordProfile(user, guilds = []) {
         badges.unshift({
             id: "nitro",
             label: premiumType === 2 ? "Nitro" : "Nitro Basic",
-            imageUrl: `${DISCORD_CDN_BASE}/badge-icons/2ba85e8026a8614b640c2837bcdfe21b.png`
+            imageUrl: NITRO_BADGE_URL
         });
+    }
+    const accountAgeBadge = getDiscordAccountAgeBadge(user?.id);
+    if (accountAgeBadge) {
+        badges.unshift(accountAgeBadge);
     }
 
     return {

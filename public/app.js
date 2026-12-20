@@ -427,9 +427,15 @@ function renderDiscordBadges(badges) {
     if (!container) return;
     container.replaceChildren();
 
+    const liveBadges = Array.isArray(badges) ? badges : [];
+    const liveAccountAge = liveBadges.find(item => item && item.id === 'account_age');
+    const extraBadges = readArray('discord.extraBadges', []).map(item => {
+        if (liveAccountAge && item && item.id === 'account_age') return liveAccountAge;
+        return item;
+    });
     const allBadges = [
-        ...readArray('discord.extraBadges', []),
-        ...(Array.isArray(badges) ? badges : [])
+        ...extraBadges,
+        ...liveBadges
     ];
     const uniqueBadges = [];
     const seen = new Set();

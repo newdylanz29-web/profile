@@ -47,13 +47,19 @@ window.PROFILE_DATA = {
         showConnectButton: true,
         spotifyIcon: "https://open.spotifycdn.com/cdn/images/favicon32.b64ecc03.png",
         extraBadges: [
+            { id: "account_age", label: "Account Age: Redwood (6 Years)", imageUrl: "https://cdn.discordapp.com/assets/content/6b0f2ed5be272942eeabea3a0289027d164c7b1ce6a76166d1c928a57db762c5.svg" },
+            { id: "game_time", label: "Game Time: Unshakeable", imageUrl: "https://cdn.discordapp.com/assets/content/2bddcbc9f9959dab805eb7196c8112ce9dc68b09766c8193ab499b1870e44ac7.svg" },
+            { id: "game_variety", label: "Game Variety: Universalist", imageUrl: "https://cdn.discordapp.com/assets/content/fcc34d343451505c642f3397cec2669a2de3a4a410fb968f794b3a1a0dcd1728.svg" },
             { id: "originally_known_as", label: "Originally Known As", imageUrl: "https://cdn.discordapp.com/badge-icons/6de6d34650760ba5551a79732e98ed60.png" },
-            { id: "balance", label: "HypeSquad Balance", imageUrl: "https://cdn.discordapp.com/badge-icons/3aa41de486fa12454c3761e8e223442e.png" },
+            { id: "last_meadow_online", label: "Last Meadow Online", imageUrl: "badges/last-meadow-online.png" },
+            { id: "nitro", label: "Nitro", imageUrl: "https://cdn.discordapp.com/assets/content/f61ddf640d11d9bdfaf9de265eb862edf28986b659e545f293b54adf229433af.svg" },
+            { id: "bravery", label: "HypeSquad Bravery", imageUrl: "https://cdn.discordapp.com/badge-icons/8a88d63823d8a71cd5e390baa45efa02.png" },
+            { id: "orbs_apprentice", label: "Orbs Apprentice", imageUrl: "https://cdn.discordapp.com/assets/content/615334270467aa3d5adc86cc67efee89f8380a87b945a96e89ec2eb37c27993d.png" },
             { id: "completed_quest", label: "Completed a Quest", imageUrl: "https://cdn.discordapp.com/badge-icons/7d9ae358c8c5e118768335dbe68b4fb8.png" },
+            { id: "streaming", label: "Streaming: Newcomer", imageUrl: "https://cdn.discordapp.com/assets/content/c56b451e3bf04181182c2529e9bd3659e569ea80f582858090007f0752401b38.svg" },
+            { id: "balance", label: "HypeSquad Balance", imageUrl: "https://cdn.discordapp.com/badge-icons/3aa41de486fa12454c3761e8e223442e.png" },
             { id: "active_developer", label: "Active Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6bdc42827a38498929a4920da12695d9.png" },
-            { id: "early_developer", label: "Early Verified Bot Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6df5892e0f35b051f8b61eace34f4967.png" },
-            { id: "last_meadow_online", label: "Last Meadow Online", imageUrl: "badges/last-meadow-online.svg" },
-            { id: "nitro", label: "Nitro", imageUrl: "https://cdn.discordapp.com/badge-icons/2ba85e8026a8614b640c2837bcdfe21b.png" }
+            { id: "early_developer", label: "Early Verified Bot Developer", imageUrl: "https://cdn.discordapp.com/badge-icons/6df5892e0f35b051f8b61eace34f4967.png" }
         ]
     },
 
