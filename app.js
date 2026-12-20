@@ -1994,69 +1994,99 @@ drawWeather();
     const fCtx = frostCanvas.getContext('2d');
     const fogSource = document.createElement('canvas');
     const fogCtx = fogSource.getContext('2d');
+    const wipeMask = document.createElement('canvas');
+    const wipeCtx = wipeMask.getContext('2d');
+
+    const MAX_FROST_OPACITY = 0.62; // Hard cap: never exceeds soft milky-white glass mist
+    const BUILDUP_MS = 16000;       // Smoothly steams up from 0% -> cap over 16 seconds
     let fW = window.innerWidth;
     let fH = window.innerHeight;
+    let maskScale = 0.5;
     let lastWipeX = null;
     let lastWipeY = null;
     let lastMoveTime = 0;
+    let frostStartedAt = 0;
+    let frostActive = false;
+    let hasWipeMarks = false;
+    let currentProgress = 0;
 
     function buildFogTexture(w, h) {
         fogSource.width = w;
         fogSource.height = h;
         fogCtx.clearRect(0, 0, w, h);
 
-        // Soft cool condensation mist base
+        // Clean neutral frosted-white glass condensation (never turns blue!)
         const baseGrad = fogCtx.createLinearGradient(0, 0, 0, h);
-        baseGrad.addColorStop(0, 'rgba(205, 226, 248, 0.42)');
-        baseGrad.addColorStop(0.5, 'rgba(218, 232, 246, 0.36)');
-        baseGrad.addColorStop(1, 'rgba(196, 218, 240, 0.46)');
+        baseGrad.addColorStop(0, 'rgba(244, 248, 252, 0.34)');
+        baseGrad.addColorStop(0.5, 'rgba(248, 250, 252, 0.26)');
+        baseGrad.addColorStop(1, 'rgba(240, 246, 252, 0.36)');
         fogCtx.fillStyle = baseGrad;
         fogCtx.fillRect(0, 0, w, h);
 
-        // Heavier frost vignette around window borders
+        // Subtle frostier vignette around window edges
         const edgeGrad = fogCtx.createRadialGradient(
-            w * 0.5, h * 0.5, Math.min(w, h) * 0.22,
+            w * 0.5, h * 0.5, Math.min(w, h) * 0.25,
             w * 0.5, h * 0.5, Math.max(w, h) * 0.72
         );
-        edgeGrad.addColorStop(0, 'rgba(225, 240, 255, 0)');
-        edgeGrad.addColorStop(1, 'rgba(235, 246, 255, 0.36)');
+        edgeGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        edgeGrad.addColorStop(1, 'rgba(248, 251, 255, 0.32)');
         fogCtx.fillStyle = edgeGrad;
         fogCtx.fillRect(0, 0, w, h);
 
-        // Cloudy steam patches
-        const patchCount = w < 768 ? 16 : 28;
+        // Soft organic cloudy steam patches (neutral white)
+        const patchCount = w < 768 ? 14 : 24;
         for (let i = 0; i < patchCount; i++) {
             const px = Math.random() * w;
             const py = Math.random() * h;
-            const pr = Math.random() * Math.min(w, h) * 0.26 + 90;
+            const pr = Math.random() * Math.min(w, h) * 0.24 + 80;
             const pg = fogCtx.createRadialGradient(px, py, 0, px, py, pr);
-            pg.addColorStop(0, `rgba(242, 249, 255, ${Math.random() * 0.14 + 0.06})`);
-            pg.addColorStop(1, 'rgba(242, 249, 255, 0)');
+            pg.addColorStop(0, `rgba(255, 255, 255, ${Math.random() * 0.1 + 0.04})`);
+            pg.addColorStop(1, 'rgba(255, 255, 255, 0)');
             fogCtx.fillStyle = pg;
             fogCtx.beginPath();
             fogCtx.arc(px, py, pr, 0, Math.PI * 2);
             fogCtx.fill();
         }
 
-        // Micro water condensation droplets
-        const dropletCount = w < 768 ? 90 : 190;
+        // Delicate micro condensation droplets
+        const dropletCount = w < 768 ? 75 : 160;
         for (let i = 0; i < dropletCount; i++) {
             const dx = Math.random() * w;
             const dy = Math.random() * h;
-            const dr = Math.random() * 2.1 + 0.7;
-            fogCtx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.28 + 0.12})`;
+            const dr = Math.random() * 1.8 + 0.6;
+            fogCtx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.22 + 0.08})`;
             fogCtx.beginPath();
             fogCtx.arc(dx, dy, dr, 0, Math.PI * 2);
             fogCtx.fill();
         }
     }
 
-    let frostStartedAt = 0;
-    let frostTickCount = 0;
-    let frostActive = false;
+    function renderFrostFrame() {
+        fCtx.globalCompositeOperation = 'source-over';
+        fCtx.globalAlpha = 1;
+        fCtx.clearRect(0, 0, fW, fH);
+        if (!frostActive || !isEffectEnabled('frostGlass') || currentProgress <= 0.002) return;
+
+        // Draw neutral fog texture capped strictly at MAX_FROST_OPACITY
+        fCtx.globalAlpha = Math.min(1, currentProgress) * MAX_FROST_OPACITY;
+        fCtx.drawImage(fogSource, 0, 0);
+
+        // Subtract wiped paths cleanly
+        if (hasWipeMarks) {
+            fCtx.globalCompositeOperation = 'destination-out';
+            fCtx.globalAlpha = 1;
+            fCtx.drawImage(wipeMask, 0, 0, fW, fH);
+        }
+        fCtx.globalCompositeOperation = 'source-over';
+        fCtx.globalAlpha = 1;
+    }
 
     function clearFrost() {
+        currentProgress = 0;
+        hasWipeMarks = false;
+        wipeCtx.clearRect(0, 0, wipeMask.width, wipeMask.height);
         fCtx.globalCompositeOperation = 'source-over';
+        fCtx.globalAlpha = 1;
         fCtx.clearRect(0, 0, fW, fH);
     }
 
@@ -2069,7 +2099,6 @@ drawWeather();
         if (forceRestart || !frostActive) {
             clearFrost();
             frostStartedAt = performance.now();
-            frostTickCount = 0;
             frostActive = true;
         }
     }
@@ -2079,27 +2108,31 @@ drawWeather();
         fH = window.innerHeight;
         frostCanvas.width = fW;
         frostCanvas.height = fH;
+        wipeMask.width = Math.max(1, Math.round(fW * maskScale));
+        wipeMask.height = Math.max(1, Math.round(fH * maskScale));
         buildFogTexture(fW, fH);
-        clearFrost();
-        if (frostActive && isEffectEnabled('frostGlass')) {
-            frostStartedAt = performance.now();
-            frostTickCount = 0;
-        }
+        wipeCtx.clearRect(0, 0, wipeMask.width, wipeMask.height);
+        hasWipeMarks = false;
+        renderFrostFrame();
     }
 
     function wipeAt(x, y, radius) {
-        fCtx.save();
-        fCtx.globalCompositeOperation = 'destination-out';
-        const grad = fCtx.createRadialGradient(x, y, radius * 0.24, x, y, radius);
-        grad.addColorStop(0, 'rgba(0, 0, 0, 0.96)');
-        grad.addColorStop(0.58, 'rgba(0, 0, 0, 0.72)');
-        grad.addColorStop(0.84, 'rgba(0, 0, 0, 0.28)');
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        fCtx.fillStyle = grad;
-        fCtx.beginPath();
-        fCtx.arc(x, y, radius, 0, Math.PI * 2);
-        fCtx.fill();
-        fCtx.restore();
+        const mx = x * maskScale;
+        const my = y * maskScale;
+        const mr = radius * maskScale;
+        wipeCtx.save();
+        wipeCtx.globalCompositeOperation = 'source-over';
+        const grad = wipeCtx.createRadialGradient(mx, my, mr * 0.25, mx, my, mr);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+        grad.addColorStop(0.58, 'rgba(255, 255, 255, 0.78)');
+        grad.addColorStop(0.84, 'rgba(255, 255, 255, 0.3)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        wipeCtx.fillStyle = grad;
+        wipeCtx.beginPath();
+        wipeCtx.arc(mx, my, mr, 0, Math.PI * 2);
+        wipeCtx.fill();
+        wipeCtx.restore();
+        hasWipeMarks = true;
     }
 
     function handleWipeMove(x, y) {
@@ -2112,7 +2145,7 @@ drawWeather();
             const dx = x - lastWipeX;
             const dy = y - lastWipeY;
             const dist = Math.hypot(dx, dy);
-            const step = Math.max(12, radius * 0.16);
+            const step = Math.max(14, radius * 0.18);
             const steps = Math.max(1, Math.ceil(dist / step));
             for (let i = 1; i <= steps; i++) {
                 wipeAt(lastWipeX + (dx * i) / steps, lastWipeY + (dy * i) / steps, radius);
@@ -2121,6 +2154,7 @@ drawWeather();
         lastWipeX = x;
         lastWipeY = y;
         lastMoveTime = now;
+        renderFrostFrame();
     }
 
     window.addEventListener('mousemove', (e) => {
@@ -2144,19 +2178,27 @@ drawWeather();
         lastWipeY = null;
     }, { passive: true });
 
-    // Gradual condensation: starts 100% clear on profile entry and slowly steams up over ~16-18s, then gently maintains.
+    // Smooth ease-out condensation from 0% -> hard cap, plus gentle fade-back of wiped trails (zero color drift!)
+    let fadeTick = 0;
     setInterval(() => {
         if (!frostActive || !isEffectEnabled('frostGlass') || !document.body.classList.contains('profile-ready')) return;
-        frostTickCount += 1;
+        fadeTick += 1;
         const elapsed = performance.now() - frostStartedAt;
-        const isInitialBuildup = elapsed < 18000;
-        if (!isInitialBuildup && frostTickCount % 2 !== 0) return;
+        const linear = Math.min(1, elapsed / BUILDUP_MS);
+        const eased = 1 - Math.pow(1 - linear, 2.2);
+        let dirty = Math.abs(eased - currentProgress) > 0.002;
+        currentProgress = eased;
 
-        fCtx.save();
-        fCtx.globalCompositeOperation = 'source-over';
-        fCtx.globalAlpha = isInitialBuildup ? 0.014 : 0.0045;
-        fCtx.drawImage(fogSource, 0, 0);
-        fCtx.restore();
+        if (hasWipeMarks && fadeTick % 2 === 0) {
+            wipeCtx.save();
+            wipeCtx.globalCompositeOperation = 'destination-out';
+            wipeCtx.fillStyle = 'rgba(0, 0, 0, 0.022)';
+            wipeCtx.fillRect(0, 0, wipeMask.width, wipeMask.height);
+            wipeCtx.restore();
+            dirty = true;
+        }
+
+        if (dirty) renderFrostFrame();
     }, 120);
 
     startFrostCondensation = beginCondensation;
