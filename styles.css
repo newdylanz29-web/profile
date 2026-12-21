@@ -56,9 +56,9 @@ body.bg-revealed:not(.fx-light-background-on) #bg-video { filter: brightness(0.9
 /* Touch "click me" effect on enter button */
 body.btn-touched .enter-uiverse-button::after { content: "Click me..."; top: -135%; transform: translate(-50%, 0); font-size: 22px; color: #ffffff; letter-spacing: 3px; text-shadow: 0 0 10px #fff, 0 0 25px rgba(255,255,255,0.55); }
 
-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; will-change: contents; }
-#aurora-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.35; will-change: contents; }
-#lightning-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; will-change: contents; }
+canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+#aurora-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.35; }
+#lightning-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 #frost-canvas {
     position: fixed;
     inset: 0;
@@ -836,7 +836,14 @@ h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; color: white; min
 .progress-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.2); margin-top: 10px; border-radius: 2px; cursor: pointer !important; position: relative; box-shadow: inset 0 1px 2px rgba(0,0,0,0.2); }
 .progress-bar:hover { height: 6px; margin-top: 8px; }
 .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; box-shadow: 0 0 12px var(--accent); border-radius: 2px; }
-.time-row { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--text-secondary); margin-top: 5px; padding: 0 1px; font-weight: 500; }
+.time-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.65rem; color: var(--text-secondary); margin-top: 6px; padding: 0 1px; font-weight: 500; }
+.volume-control { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
+.vol-btn { background: none; border: none; color: rgba(255, 255, 255, 0.84); font-size: 0.72rem; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer !important; padding: 0; transition: color 0.2s ease, transform 0.2s ease; }
+.vol-btn:hover { color: #fff; transform: scale(1.1); }
+.vol-slider { -webkit-appearance: none; appearance: none; width: 68px; height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.28); outline: none; cursor: pointer !important; }
+.vol-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.65); cursor: pointer !important; transition: transform 0.15s ease; }
+.vol-slider::-webkit-slider-thumb:hover { transform: scale(1.25); }
+.vol-slider::-moz-range-thumb { width: 10px; height: 10px; border: none; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.65); cursor: pointer !important; }
 .active-loop { color: var(--accent) !important; opacity: 1; text-shadow: 0 0 10px var(--accent); }
 
 /* --- SECRET AREA MODAL (LIQUID GLASS + QUIZ) --- */

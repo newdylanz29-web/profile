@@ -1879,6 +1879,7 @@ function createParticles(x, y) {
             shape: Math.random() > 0.72 ? 'plus' : 'square', born: performance.now(), life: Math.random() * 240 + 760
         });
     }
+    startParticleLoop();
 }
 
 function createEnchantText(x, y) {
@@ -1896,11 +1897,18 @@ function createEnchantRing(x, y) {
 }
 
 let lastParticleFrame = performance.now();
+let particleLoopActive = false;
+function startParticleLoop() {
+    if (particleLoopActive) return;
+    particleLoopActive = true;
+    lastParticleFrame = performance.now();
+    requestAnimationFrame(animateParticles);
+}
 function animateParticles(now) {
-    if (!isEffectEnabled('particles')) {
+    if (!isEffectEnabled('particles') || particles.length === 0) {
         particles.length = 0;
         pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
-        setTimeout(() => requestAnimationFrame(animateParticles), 250);
+        particleLoopActive = false;
         return;
     }
     const dt = Math.min((now - lastParticleFrame) / 1000, 0.05); lastParticleFrame = now;
@@ -1916,9 +1924,12 @@ function animateParticles(now) {
         else { pCtx.fillRect(-size / 2, -size / 2, size, size); if (Math.random() > 0.65) pCtx.fillRect(size / 2, -size / 2, size / 2, size / 2); }
         pCtx.restore();
     }
-    requestAnimationFrame(animateParticles);
+    if (particles.length > 0) requestAnimationFrame(animateParticles);
+    else {
+        pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+        particleLoopActive = false;
+    }
 }
-requestAnimationFrame(animateParticles);
 
 document.addEventListener('click', (e) => {
     if (!isEffectEnabled('particles')) return;
@@ -2008,13 +2019,38 @@ function drawCrystalFlake(ctx, x, y, radius, rot, opacity) {
     ctx.restore();
 }
 
-function drawWeather() {
+// Pre-render one soft glowing snowflake sprite once (eliminates thousands of createRadialGradient calls/sec!)
+const snowGlowSprite = (() => {
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 32;
+    const gctx = c.getContext('2d');
+    const g = gctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    g.addColorStop(0.55, 'rgba(225, 242, 255, 0.65)');
+    g.addColorStop(1, 'rgba(225, 242, 255, 0)');
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, 32, 32);
+    return c;
+})();
+
+let lastWeatherFrame = 0;
+function drawWeather(now) {
     const mode = getWeatherMode();
     if (mode === 'off') {
         rCtx.clearRect(0, 0, weatherW, weatherH);
         setTimeout(() => requestAnimationFrame(drawWeather), 400);
         return;
     }
+    if (document.hidden) {
+        setTimeout(() => requestAnimationFrame(drawWeather), 300);
+        return;
+    }
+    if (now - lastWeatherFrame < 22) {
+        requestAnimationFrame(drawWeather);
+        return;
+    }
+    lastWeatherFrame = now;
 
     rCtx.clearRect(0, 0, weatherW, weatherH);
 
@@ -2036,16 +2072,12 @@ function drawWeather() {
             if (f.crystal) {
                 drawCrystalFlake(rCtx, f.x, f.y, f.r * 1.45, f.rot, f.opacity);
             } else {
-                const grad = rCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.6);
-                grad.addColorStop(0, `rgba(255, 255, 255, ${f.opacity})`);
-                grad.addColorStop(0.55, `rgba(225, 242, 255, ${f.opacity * 0.65})`);
-                grad.addColorStop(1, 'rgba(225, 242, 255, 0)');
-                rCtx.fillStyle = grad;
-                rCtx.beginPath();
-                rCtx.arc(f.x, f.y, f.r * 1.6, 0, Math.PI * 2);
-                rCtx.fill();
+                const rad = f.r * 1.6;
+                rCtx.globalAlpha = f.opacity;
+                rCtx.drawImage(snowGlowSprite, f.x - rad, f.y - rad, rad * 2, rad * 2);
             }
         }
+        rCtx.globalAlpha = 1;
         requestAnimationFrame(drawWeather);
         return;
     }
@@ -2093,7 +2125,7 @@ function drawWeather() {
     }
     requestAnimationFrame(drawWeather);
 }
-drawWeather();
+requestAnimationFrame(drawWeather);
 
 // ============================================================
 // FROSTED CONDENSATION GLASS (WIPE WITH MOUSE OR TOUCH)
@@ -2109,15 +2141,18 @@ drawWeather();
 
     const MAX_FROST_OPACITY = 0.62; // Hard cap: never exceeds soft milky-white glass mist
     const BUILDUP_MS = 16000;       // Smoothly steams up from 0% -> cap over 16 seconds
-    let fW = window.innerWidth;
-    let fH = window.innerHeight;
-    let maskScale = 0.5;
+    const FROST_SCALE = 0.5;        // Render soft mist at 0.5x resolution (4x fewer pixels, identical look)
+    let fW = Math.max(1, Math.round(window.innerWidth * FROST_SCALE));
+    let fH = Math.max(1, Math.round(window.innerHeight * FROST_SCALE));
+    let maskScale = FROST_SCALE;
     let lastWipeX = null;
     let lastWipeY = null;
     let lastMoveTime = 0;
     let frostStartedAt = 0;
     let frostActive = false;
     let hasWipeMarks = false;
+    let wipeFadeTicksLeft = 0;
+    let frostRenderQueued = false;
     let currentProgress = 0;
 
     function buildFogTexture(w, h) {
@@ -2191,9 +2226,19 @@ drawWeather();
         fCtx.globalAlpha = 1;
     }
 
+    function scheduleFrostRender() {
+        if (frostRenderQueued) return;
+        frostRenderQueued = true;
+        requestAnimationFrame(() => {
+            frostRenderQueued = false;
+            renderFrostFrame();
+        });
+    }
+
     function clearFrost() {
         currentProgress = 0;
         hasWipeMarks = false;
+        wipeFadeTicksLeft = 0;
         wipeCtx.clearRect(0, 0, wipeMask.width, wipeMask.height);
         fCtx.globalCompositeOperation = 'source-over';
         fCtx.globalAlpha = 1;
@@ -2214,15 +2259,16 @@ drawWeather();
     }
 
     function resizeFrost() {
-        fW = window.innerWidth;
-        fH = window.innerHeight;
+        fW = Math.max(1, Math.round(window.innerWidth * FROST_SCALE));
+        fH = Math.max(1, Math.round(window.innerHeight * FROST_SCALE));
         frostCanvas.width = fW;
         frostCanvas.height = fH;
-        wipeMask.width = Math.max(1, Math.round(fW * maskScale));
-        wipeMask.height = Math.max(1, Math.round(fH * maskScale));
+        wipeMask.width = fW;
+        wipeMask.height = fH;
         buildFogTexture(fW, fH);
         wipeCtx.clearRect(0, 0, wipeMask.width, wipeMask.height);
         hasWipeMarks = false;
+        wipeFadeTicksLeft = 0;
         renderFrostFrame();
     }
 
@@ -2243,6 +2289,7 @@ drawWeather();
         wipeCtx.fill();
         wipeCtx.restore();
         hasWipeMarks = true;
+        wipeFadeTicksLeft = 160;
     }
 
     function handleWipeMove(x, y) {
@@ -2264,7 +2311,7 @@ drawWeather();
         lastWipeX = x;
         lastWipeY = y;
         lastMoveTime = now;
-        renderFrostFrame();
+        scheduleFrostRender();
     }
 
     window.addEventListener('mousemove', (e) => {
@@ -2300,16 +2347,23 @@ drawWeather();
         currentProgress = eased;
 
         if (hasWipeMarks && fadeTick % 2 === 0) {
-            wipeCtx.save();
-            wipeCtx.globalCompositeOperation = 'destination-out';
-            wipeCtx.fillStyle = 'rgba(0, 0, 0, 0.022)';
-            wipeCtx.fillRect(0, 0, wipeMask.width, wipeMask.height);
-            wipeCtx.restore();
-            dirty = true;
+            wipeFadeTicksLeft -= 1;
+            if (wipeFadeTicksLeft <= 0) {
+                wipeCtx.clearRect(0, 0, wipeMask.width, wipeMask.height);
+                hasWipeMarks = false;
+                dirty = true;
+            } else {
+                wipeCtx.save();
+                wipeCtx.globalCompositeOperation = 'destination-out';
+                wipeCtx.fillStyle = 'rgba(0, 0, 0, 0.024)';
+                wipeCtx.fillRect(0, 0, wipeMask.width, wipeMask.height);
+                wipeCtx.restore();
+                dirty = true;
+            }
         }
 
         if (dirty) renderFrostFrame();
-    }, 120);
+    }, 140);
 
     startFrostCondensation = beginCondensation;
     resizeFrost();
@@ -2320,7 +2374,12 @@ drawWeather();
 // AURORA
 // ============================================================
 const auroraCanvas = document.getElementById('aurora-canvas'); const actx = auroraCanvas.getContext('2d');
-function resizeAurora() { auroraCanvas.width = window.innerWidth; auroraCanvas.height = window.innerHeight; }
+// Render aurora at 0.25x resolution (16x fewer pixels; identical soft look under blur(24px))
+const AURORA_SCALE = 0.25;
+function resizeAurora() {
+    auroraCanvas.width = Math.max(160, Math.round(window.innerWidth * AURORA_SCALE));
+    auroraCanvas.height = Math.max(90, Math.round(window.innerHeight * AURORA_SCALE));
+}
 resizeAurora(); auroraCanvas.style.filter = 'blur(24px)';
 let auroraT = 0;
 const defaultAuroraBands = readArray('effects.auroraBands', [ { y: 0.25, color1: [100,220,180], color2: [80,140,255], speed: 0.0008 }, { y: 0.35, color1: [160,100,255], color2: [100,200,200], speed: 0.0012 }, { y: 0.18, color1: [60,180,255], color2: [120,255,180], speed: 0.0006 } ]);
@@ -2336,14 +2395,18 @@ function drawAurora(now) {
         setTimeout(() => requestAnimationFrame(drawAurora), 500);
         return;
     }
-    requestAnimationFrame(drawAurora); if (now - lastAuroraFrame < 33) return; lastAuroraFrame = now;
+    if (document.hidden) {
+        setTimeout(() => requestAnimationFrame(drawAurora), 400);
+        return;
+    }
+    requestAnimationFrame(drawAurora); if (now - lastAuroraFrame < 45) return; lastAuroraFrame = now;
     const w = auroraCanvas.width, h = auroraCanvas.height; actx.clearRect(0, 0, w, h);
     const activeBands = isEffectEnabled('christmasTheme') ? xmasAuroraBands : defaultAuroraBands;
     activeBands.forEach((band, bi) => {
         const bandY = h * band.y; const grad = actx.createLinearGradient(0, 0, w, 0);
         for (let xi = 0; xi <= 6; xi++) { const t2 = auroraT * band.speed + bi * 2 + xi * 0.8; const alpha = (Math.sin(t2) * 0.5 + 0.5) * 0.22; const c = xi % 2 === 0 ? band.color1 : band.color2; grad.addColorStop(xi/6, `rgba(${c[0]},${c[1]},${c[2]},${alpha})`); }
-        const amp = 40 + bi * 15; actx.beginPath(); actx.moveTo(0, bandY);
-        for (let xi = 0; xi <= w; xi += 16) { const wave = Math.sin(xi*0.006 + auroraT*0.001 + bi) * amp + Math.sin(xi*0.003 + auroraT*0.0007 + bi*2) * (amp*0.5); actx.lineTo(xi, bandY + wave); }
+        const amp = (40 + bi * 15) * AURORA_SCALE; actx.beginPath(); actx.moveTo(0, bandY);
+        for (let xi = 0; xi <= w; xi += 8) { const wx = xi / AURORA_SCALE; const wave = Math.sin(wx*0.006 + auroraT*0.001 + bi) * amp + Math.sin(wx*0.003 + auroraT*0.0007 + bi*2) * (amp*0.5); actx.lineTo(xi, bandY + wave); }
         actx.lineTo(w, 0); actx.lineTo(0, 0); actx.closePath(); actx.fillStyle = grad; actx.fill();
     });
     auroraT++;
@@ -2442,8 +2505,61 @@ const playlistList = document.getElementById('playlist-list');
 const playlistClose = document.getElementById('playlist-close');
 const progFill = document.getElementById('prog-fill'), songNameContainer = document.getElementById('song-name-container');
 
+const AUDIO_VOLUME_KEY = 'holyfox-audio-volume-v1';
+const DEFAULT_AUDIO_VOLUME = 0.65; // Clean digital headroom so loud MP3 masters never clip/crackle at 1.0
+let audioVolume = (() => {
+    try {
+        const saved = Number(localStorage.getItem(AUDIO_VOLUME_KEY));
+        if (Number.isFinite(saved) && saved >= 0 && saved <= 1) return saved;
+    } catch {}
+    return DEFAULT_AUDIO_VOLUME;
+})();
+let lastNonZeroVolume = audioVolume > 0.05 ? audioVolume : DEFAULT_AUDIO_VOLUME;
+const volSlider = document.getElementById('vol-slider');
+const volMuteBtn = document.getElementById('vol-mute');
+
 const audioPool = new Array(songs.length).fill(null);
 let currentAudio = null;
+
+function syncVolumeUi() {
+    if (volSlider) volSlider.value = String(Math.round(audioVolume * 100));
+    if (volMuteBtn) {
+        const icon = audioVolume <= 0.001
+            ? 'fa-volume-xmark'
+            : (audioVolume < 0.45 ? 'fa-volume-low' : 'fa-volume-high');
+        volMuteBtn.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+    }
+}
+
+function setPlayerVolume(nextVol, persist = true) {
+    const clamped = Math.max(0, Math.min(1, Number(nextVol)));
+    if (!Number.isFinite(clamped)) return;
+    audioVolume = clamped;
+    if (clamped > 0.02) lastNonZeroVolume = clamped;
+    audioPool.filter(Boolean).forEach(a => { a.volume = audioVolume; });
+    if (currentAudio) currentAudio.volume = audioVolume;
+    syncVolumeUi();
+    if (persist) {
+        try { localStorage.setItem(AUDIO_VOLUME_KEY, audioVolume.toFixed(2)); } catch {}
+    }
+}
+
+syncVolumeUi();
+
+if (volSlider) {
+    volSlider.addEventListener('click', (e) => e.stopPropagation());
+    volSlider.addEventListener('pointerdown', (e) => e.stopPropagation());
+    volSlider.addEventListener('input', (e) => {
+        e.stopPropagation();
+        setPlayerVolume(Number(e.target.value) / 100, true);
+    });
+}
+if (volMuteBtn) {
+    volMuteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPlayerVolume(audioVolume > 0.001 ? 0 : lastNonZeroVolume, true);
+    });
+}
 
 function handleAudioEnded() {
     if (!isLooping) {
@@ -2458,11 +2574,16 @@ function getAudio(i) {
         const a = new Audio();
         a.preload = 'none';
         a.loop = isLooping;
+        a.volume = audioVolume;
         a.addEventListener('ended', handleAudioEnded);
+        a.addEventListener('timeupdate', () => { if (a === currentAudio) syncProgressUi(); });
+        a.addEventListener('loadedmetadata', () => { if (a === currentAudio) syncProgressUi(); });
+        a.addEventListener('durationchange', () => { if (a === currentAudio) syncProgressUi(); });
         audioPool[i] = a;
     }
 
     if (!audioPool[i].src) audioPool[i].src = songs[i].src;
+    audioPool[i].volume = audioVolume;
     return audioPool[i];
 }
 
@@ -2476,7 +2597,12 @@ function load(i) {
     const prev = currentAudio;
     currentAudio = getAudio(i);
     currentAudio.loop = isLooping;
+    currentAudio.volume = audioVolume;
     try { currentAudio.currentTime = 0; } catch (error) {}
+    lastProgress = -1;
+    progFill.style.width = '0%';
+    if (timeCurEl) timeCurEl.textContent = '0:00';
+    if (timeDurEl) timeDurEl.textContent = fmtTime(currentAudio.duration);
     if (prev && prev !== currentAudio) {
         prev.pause();
         try { prev.currentTime = 0; } catch (error) {}
@@ -2602,7 +2728,11 @@ overlay.addEventListener('click', () => {
         return Boolean(currentAudio && !currentAudio.paused && !currentAudio.ended);
     }
 
-    function getSurfaces(size) {
+    let cachedSurfaces = null;
+    let cachedSurfacesAt = 0;
+    let cachedSurfacesSize = 0;
+
+    function computeSurfaces(size) {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const floor = {
@@ -2640,6 +2770,20 @@ overlay.addEventListener('click', () => {
         }
         return { floor, card: cardSurface, discord: discordSurface, vw, vh };
     }
+
+    function getSurfaces(size, force = false) {
+        const now = performance.now();
+        if (!force && cachedSurfaces && cachedSurfacesSize === size && now - cachedSurfacesAt < 350) {
+            return cachedSurfaces;
+        }
+        cachedSurfaces = computeSurfaces(size);
+        cachedSurfacesAt = now;
+        cachedSurfacesSize = size;
+        return cachedSurfaces;
+    }
+
+    window.addEventListener('resize', () => { cachedSurfaces = null; }, { passive: true });
+    window.addEventListener('scroll', () => { cachedSurfaces = null; }, { passive: true });
 
     function spawnBrawlCloud(px, py) {
         const cloud = document.createElement('div');
@@ -3021,8 +3165,8 @@ overlay.addEventListener('click', () => {
         lastTs = now;
         requestAnimationFrame(tick);
 
-        if (!isEffectEnabled('cardPet') || !document.body.classList.contains('profile-ready')) {
-            pets.forEach(p => p.boombox.classList.remove('show'));
+        if (document.hidden || !isEffectEnabled('cardPet') || !document.body.classList.contains('profile-ready')) {
+            if (!isEffectEnabled('cardPet')) pets.forEach(p => p.boombox.classList.remove('show'));
             return;
         }
 
@@ -3270,17 +3414,28 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') togglePlay
 function fmtTime(s) { if (isNaN(s)) return '0:00'; return Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0'); }
 
 let lastProgress = -1;
-function updateProgress() {
-    if (currentAudio && currentAudio.duration) {
-        const pct = Math.round(currentAudio.currentTime / currentAudio.duration * 1000) / 10;
-        if (pct !== lastProgress) { lastProgress = pct; progFill.style.width = pct + '%'; document.getElementById('time-cur').textContent = fmtTime(currentAudio.currentTime); document.getElementById('time-dur').textContent = fmtTime(currentAudio.duration); }
+const timeCurEl = document.getElementById('time-cur');
+const timeDurEl = document.getElementById('time-dur');
+function syncProgressUi() {
+    if (!currentAudio || !currentAudio.duration || !Number.isFinite(currentAudio.duration)) return;
+    const pct = Math.round((currentAudio.currentTime / currentAudio.duration) * 1000) / 10;
+    if (pct !== lastProgress) {
+        lastProgress = pct;
+        progFill.style.width = pct + '%';
+        if (timeCurEl) timeCurEl.textContent = fmtTime(currentAudio.currentTime);
+        if (timeDurEl) timeDurEl.textContent = fmtTime(currentAudio.duration);
     }
-    requestAnimationFrame(updateProgress);
 }
-requestAnimationFrame(updateProgress);
 
 const progBar = document.getElementById('prog-bar');
-progBar.addEventListener('click', (e) => { e.stopPropagation(); const rect = progBar.getBoundingClientRect(); if (currentAudio && currentAudio.duration) currentAudio.currentTime = ((e.clientX - rect.left) / rect.width) * currentAudio.duration; });
+progBar.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const rect = progBar.getBoundingClientRect();
+    if (currentAudio && currentAudio.duration) {
+        currentAudio.currentTime = ((e.clientX - rect.left) / rect.width) * currentAudio.duration;
+        syncProgressUi();
+    }
+});
 
 // ============================================================
 // TOUCH INTERACTIONS FOR MOBILE

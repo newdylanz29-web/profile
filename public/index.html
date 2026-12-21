@@ -8,7 +8,7 @@
     
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="styles.css?v=20261220-pets4">
+    <link rel="stylesheet" href="styles.css?v=20261221-audiofix">
 </head>
 <body oncontextmenu="return false">
 
@@ -272,6 +272,12 @@
         </div>
         <div class="time-row">
             <span id="time-cur">0:00</span>
+            <div class="volume-control" id="volume-control">
+                <button class="vol-btn hover-target" type="button" id="vol-mute" aria-label="Âm lượng" title="Bật / Tắt tiếng">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+                <input class="vol-slider hover-target" type="range" id="vol-slider" min="0" max="100" value="65" aria-label="Điều chỉnh âm lượng">
+            </div>
             <span id="time-dur">0:00</span>
         </div>
     </div>
@@ -289,6 +295,6 @@
     </button>
 
     <script src="profile-data.js?v=20261221-song6"></script>
-    <script src="app.js?v=20261220-pets4"></script>
+    <script src="app.js?v=20261221-audiofix"></script>
 </body>
 </html>

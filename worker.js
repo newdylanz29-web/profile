@@ -40,6 +40,55 @@ export default {
             return handler(createFunctionContext(request, env, ctx));
         }
 
-        return env.ASSETS.fetch(request);
+        const response = await env.ASSETS.fetch(request);
+
+        // Support proper HTTP Range (206 Partial Content) for audio streaming & seeking
+        if (
+            pathname.startsWith("/music/") &&
+            response.status === 200 &&
+            (request.method === "GET" || request.method === "HEAD")
+        ) {
+            const totalSize = Number(response.headers.get("content-length") || 0);
+            const rangeHeader = request.headers.get("range");
+            const headers = new Headers(response.headers);
+            headers.set("Accept-Ranges", "bytes");
+
+            if (rangeHeader && totalSize > 0) {
+                const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+                if (match) {
+                    let start = match[1] ? Number(match[1]) : 0;
+                    let end = match[2] ? Number(match[2]) : totalSize - 1;
+                    if (!match[1] && match[2]) {
+                        start = Math.max(0, totalSize - Number(match[2]));
+                        end = totalSize - 1;
+                    }
+                    if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start < totalSize) {
+                        end = Math.min(end, totalSize - 1);
+                        if (end >= start) {
+                            const chunkSize = end - start + 1;
+                            headers.set("Content-Range", `bytes ${start}-${end}/${totalSize}`);
+                            headers.set("Content-Length", String(chunkSize));
+
+                            if (request.method === "HEAD") {
+                                return new Response(null, { status: 206, headers });
+                            }
+                            if (start === 0 && end === totalSize - 1) {
+                                return new Response(response.body, { status: 206, headers });
+                            }
+                            const buf = await response.arrayBuffer();
+                            return new Response(buf.slice(start, end + 1), { status: 206, headers });
+                        }
+                    }
+                }
+            }
+
+            return new Response(request.method === "HEAD" ? null : response.body, {
+                status: response.status,
+                statusText: response.statusText,
+                headers
+            });
+        }
+
+        return response;
     }
 };
