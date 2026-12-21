@@ -1027,7 +1027,7 @@ const effectSettingsItems = readArray('effects.settings', [
     { key: 'christmasTheme', label: 'Chủ đề Giáng sinh' },
     { key: 'frostGlass', label: 'Kính mờ sương (lau được)' },
     { key: 'profileEffect', label: 'Hiệu ứng hồ sơ Làng Chài' },
-    { key: 'cardPet', label: 'Pet tương tác (4 nhân vật)' },
+    { key: 'cardPet', label: 'Pet tương tác (6 nhân vật)' },
     { key: 'aurora', label: 'Aurora nền' },
     { key: 'lightning', label: 'Sấm chớp' },
     { key: 'particles', label: 'Hiệu ứng khi click' },
@@ -2837,7 +2837,8 @@ overlay.addEventListener('click', () => {
 
         const gear = document.createElement('div');
         gear.className = 'pet-gear';
-        gear.innerHTML = cfg.gear === 'parachute' ? PARACHUTE_SVG : BALLOONS_SVG;
+        const gearSvg = cfg.gear === 'none' ? '' : (cfg.gear === 'parachute' ? PARACHUTE_SVG : BALLOONS_SVG);
+        gear.innerHTML = gearSvg;
 
         const sprite = document.createElement('div');
         sprite.className = cfg.pixelArt ? 'yasuo-sprite pixel-pet' : 'yasuo-sprite';
@@ -2852,18 +2853,19 @@ overlay.addEventListener('click', () => {
 
         return {
             ...cfg,
+            canFly: Boolean(cfg.canFly),
             wrap,
             gearEl: gear,
             sprite,
             boombox,
-            gearSvg: cfg.gear === 'parachute' ? PARACHUTE_SVG : BALLOONS_SVG,
+            gearSvg,
             x: window.innerWidth * cfg.startRatio,
             y: -140,
             vx: 0,
             vy: 0,
             facing: cfg.initialFacing,
             surfaceId: cfg.preferredSurface,
-            state: 'waiting', // waiting | descending | idle | walk | run | sleep | wave | special1 | special2 | fight | grabbed | thrown
+            state: 'waiting', // waiting | descending | fly | flyBeam | landing | idle | walk | run | sleep | wave | special1 | special2 | fight | grabbed | thrown
             stateUntil: 0,
             animTime: Math.random() * 10,
             swayPhase: Math.random() * Math.PI * 2,
@@ -2871,6 +2873,10 @@ overlay.addEventListener('click', () => {
             dragTilt: 0,
             squash: 0,
             baseX: 0,
+            flyTargetX: 0,
+            flyTargetY: 0,
+            hoverBaseY: 0,
+            flySparkAt: 0,
             nearTime: 0,
             fightCooldownUntil: 0,
             fightCenterX: 0,
@@ -2883,11 +2889,11 @@ overlay.addEventListener('click', () => {
     const pets = [
         createPet({
             id: 'yasuo',
-            sheet: 'pets/yasuo.png',
+            sheet: 'pets/yasuo.png?v=3',
             gear: 'parachute',
             preferredSurface: 'card',
-            landingPos: 0.34,
-            startRatio: 0.44,
+            landingPos: 0.28,
+            startRatio: 0.42,
             launchDelayMs: 250,
             initialFacing: 1,
             musicRow: ROW.WAVE,
@@ -2896,14 +2902,28 @@ overlay.addEventListener('click', () => {
             pixelArt: false
         }),
         createPet({
+            id: 'gojo',
+            sheet: 'pets/gojo.png',
+            gear: 'parachute',
+            preferredSurface: 'card',
+            landingPos: 0.72,
+            startRatio: 0.58,
+            launchDelayMs: 650,
+            initialFacing: -1,
+            musicRow: ROW.WAVE,
+            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
+            fightEmoji: '🟣',
+            pixelArt: false
+        }),
+        createPet({
             id: 'itadori',
-            sheet: 'pets/itadori.png?v=2',
+            sheet: 'pets/itadori.png?v=3',
             gear: 'parachute',
             preferredSurface: 'discord',
-            landingPos: 0.56,
-            startRatio: 0.52,
-            launchDelayMs: 850,
-            initialFacing: -1,
+            landingPos: 0.52,
+            startRatio: 0.5,
+            launchDelayMs: 1050,
+            initialFacing: 1,
             musicRow: ROW.WAVE,
             clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
             fightEmoji: '⚡',
@@ -2914,9 +2934,9 @@ overlay.addEventListener('click', () => {
             sheet: 'pets/mordekaiser.png',
             gear: 'balloons',
             preferredSurface: 'floor',
-            landingPos: 0.28,
-            startRatio: 0.3,
-            launchDelayMs: 1400,
+            landingPos: 0.22,
+            startRatio: 0.25,
+            launchDelayMs: 1450,
             initialFacing: 1,
             musicRow: ROW.SPECIAL1,
             clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
@@ -2928,13 +2948,28 @@ overlay.addEventListener('click', () => {
             sheet: 'pets/snowman.png',
             gear: 'balloons',
             preferredSurface: 'floor',
-            landingPos: 0.72,
-            startRatio: 0.7,
-            launchDelayMs: 1950,
+            landingPos: 0.78,
+            startRatio: 0.75,
+            launchDelayMs: 1850,
             initialFacing: -1,
             musicRow: ROW.SPECIAL2,
             clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
             fightEmoji: '❄️',
+            pixelArt: true
+        }),
+        createPet({
+            id: 'ufo',
+            sheet: 'pets/ufo.png',
+            gear: 'none',
+            canFly: true,
+            preferredSurface: 'floor',
+            landingPos: 0.5,
+            startRatio: 0.84,
+            launchDelayMs: 500,
+            initialFacing: -1,
+            musicRow: ROW.SPECIAL2,
+            clickRows: [ROW.SPECIAL1, ROW.SPECIAL2, ROW.WAVE],
+            fightEmoji: '🛸',
             pixelArt: true
         })
     ];
@@ -2951,9 +2986,37 @@ overlay.addEventListener('click', () => {
         return surfaces.floor;
     }
 
+    function pickFlightTarget(pet, surfaces, size) {
+        const padX = size * 0.6 + 18;
+        const minX = padX;
+        const maxX = Math.max(minX + 10, surfaces.vw - padX);
+        const minY = 26;
+        const maxY = Math.max(minY + 20, surfaces.vh - size - 68);
+        pet.flyTargetX = minX + Math.random() * (maxX - minX);
+        pet.flyTargetY = minY + Math.random() * (maxY - minY);
+    }
+
+    function startFlying(pet, surfaces, size, now) {
+        pet.state = 'fly';
+        pet.nearTime = 0;
+        pet.boombox.classList.remove('show');
+        pickFlightTarget(pet, surfaces, size);
+        pet.stateUntil = now + 4200 + Math.random() * 4400;
+    }
+
     function launchPetEntrance(pet) {
         const size = getPetSize();
-        const surfaces = getSurfaces(size);
+        const surfaces = getSurfaces(size, true);
+        if (pet.canFly) {
+            pet.x = surfaces.vw * (pet.startRatio ?? 0.84);
+            pet.y = -size - 24;
+            pet.vx = -60;
+            pet.vy = 55;
+            pet.wrap.style.visibility = 'visible';
+            startFlying(pet, surfaces, size, performance.now());
+            spawnProp('🛸', Math.min(surfaces.vw - 36, Math.max(36, pet.x)), 28, '#8ee8ff');
+            return;
+        }
         const target = resolveSurfaceById(surfaces, pet.preferredSurface);
         pet.surfaceId = target.id;
         pet.baseX = target.minX + (target.maxX - target.minX) * (pet.landingPos ?? 0.5);
@@ -2975,10 +3038,16 @@ overlay.addEventListener('click', () => {
         });
     };
 
-    function pickNextState(pet, now, surface) {
+    function pickNextState(pet, now, surface, surfaces, size) {
+        if (pet.canFly && Math.random() < 0.36) {
+            startFlying(pet, surfaces, size, now);
+            pet.vy = -120;
+            spawnProp('💨', pet.x, pet.y + size * 0.72, '#9ee8ff');
+            return;
+        }
         const roll = Math.random();
         if (isMusicPlaying() && roll < 0.36) {
-            pet.state = pet.musicRow === ROW.SPECIAL1 ? 'special1' : 'wave';
+            pet.state = pet.musicRow === ROW.SPECIAL1 ? 'special1' : (pet.musicRow === ROW.SPECIAL2 ? 'special2' : 'wave');
             pet.vx = 0;
             pet.stateUntil = now + 4000 + Math.random() * 2800;
             return;
@@ -3121,6 +3190,15 @@ overlay.addEventListener('click', () => {
                 return;
             }
             const now = performance.now();
+            if (pet.canFly && (pet.state === 'fly' || pet.state === 'flyBeam' || pet.state === 'landing')) {
+                pet.vx = 0;
+                pet.vy = 0;
+                pet.hoverBaseY = pet.y;
+                pet.state = 'flyBeam';
+                pet.stateUntil = now + 2200;
+                spawnProp('🛸', pet.x, pet.y - 6, '#ffe066');
+                return;
+            }
             const pick = pet.clickRows[Math.floor(Math.random() * pet.clickRows.length)];
             pet.vx = 0;
             pet.state = pick === ROW.WAVE ? 'wave' : (pick === ROW.SPECIAL1 ? 'special1' : 'special2');
@@ -3139,6 +3217,9 @@ overlay.addEventListener('click', () => {
         return (
             pet.state !== 'waiting' &&
             pet.state !== 'descending' &&
+            pet.state !== 'fly' &&
+            pet.state !== 'flyBeam' &&
+            pet.state !== 'landing' &&
             pet.state !== 'grabbed' &&
             pet.state !== 'thrown' &&
             pet.state !== 'sleep' &&
@@ -3241,6 +3322,118 @@ overlay.addEventListener('click', () => {
                     spawnProp(pet.gear === 'balloons' ? '🎈' : '✨', pet.x, pet.y - 12, '#ffd166');
                     pet.state = 'wave';
                     pet.stateUntil = now + 1800;
+                }
+            } else if (pet.state === 'fly') {
+                pet.nearTime = 0;
+                pet.boombox.classList.remove('show');
+                pet.swayPhase += dt * 3.4;
+
+                const dx = pet.flyTargetX - pet.x;
+                const dy = pet.flyTargetY - pet.y;
+                const dist = Math.hypot(dx, dy);
+                const maxSpeed = 148;
+                if (dist > 18) {
+                    const desiredVx = (dx / dist) * Math.min(maxSpeed, Math.max(58, dist * 1.45));
+                    const desiredVy = (dy / dist) * Math.min(maxSpeed, Math.max(46, dist * 1.35));
+                    const blend = Math.min(1, dt * 3.2);
+                    pet.vx += (desiredVx - pet.vx) * blend;
+                    pet.vy += (desiredVy - pet.vy) * blend;
+                } else {
+                    pickFlightTarget(pet, surfaces, size);
+                }
+
+                pet.x += pet.vx * dt;
+                pet.y += (pet.vy + Math.sin(pet.swayPhase) * 14) * dt;
+                pet.x = Math.max(halfW + 8, Math.min(surfaces.vw - halfW - 8, pet.x));
+                pet.y = Math.max(14, Math.min(surfaces.vh - size - 16, pet.y));
+
+                if (Math.abs(pet.vx) > 12) pet.facing = pet.vx > 0 ? 1 : -1;
+                pet.dragTilt = Math.max(-16, Math.min(16, pet.vx * 0.09));
+
+                const col = Math.floor(pet.animTime * 10) % 4;
+                setSpriteCell(pet, ROW.RUN, col);
+
+                if (now >= pet.stateUntil) {
+                    const nextRoll = Math.random();
+                    if (nextRoll < 0.38) {
+                        pet.state = 'flyBeam';
+                        pet.vx = 0;
+                        pet.vy = 0;
+                        pet.hoverBaseY = pet.y;
+                        pet.stateUntil = now + 2400 + Math.random() * 1400;
+                    } else if (nextRoll < 0.72) {
+                        const available = [surfaces.floor, surfaces.card, surfaces.discord].filter(Boolean);
+                        const chosen = available[Math.floor(Math.random() * available.length)] || surfaces.floor;
+                        pet.surfaceId = chosen.id;
+                        pet.flyTargetX = chosen.minX + Math.random() * Math.max(10, chosen.maxX - chosen.minX);
+                        pet.state = 'landing';
+                        pet.stateUntil = now + 5000;
+                    } else {
+                        pickFlightTarget(pet, surfaces, size);
+                        pet.stateUntil = now + 3800 + Math.random() * 3600;
+                    }
+                }
+            } else if (pet.state === 'flyBeam') {
+                pet.nearTime = 0;
+                pet.boombox.classList.remove('show');
+                pet.swayPhase += dt * 3.2;
+                pet.y = Math.max(14, Math.min(surfaces.vh - size - 24, pet.hoverBaseY + Math.sin(pet.swayPhase) * 6));
+                pet.dragTilt = Math.sin(pet.swayPhase * 0.7) * 4;
+
+                const col = Math.floor(pet.animTime * 8) % 4;
+                setSpriteCell(pet, ROW.SPECIAL1, col);
+
+                if (now - pet.flySparkAt > 560) {
+                    pet.flySparkAt = now;
+                    spawnProp(Math.random() < 0.65 ? '✨' : '🛸', pet.x + (Math.random() * 20 - 10), pet.y + size * 0.92, '#ffe066');
+                }
+
+                if (now >= pet.stateUntil) {
+                    if (Math.random() < 0.4) {
+                        const available = [surfaces.floor, surfaces.card, surfaces.discord].filter(Boolean);
+                        const chosen = available[Math.floor(Math.random() * available.length)] || surfaces.floor;
+                        pet.surfaceId = chosen.id;
+                        pet.flyTargetX = chosen.minX + Math.random() * Math.max(10, chosen.maxX - chosen.minX);
+                        pet.state = 'landing';
+                        pet.stateUntil = now + 5000;
+                    } else {
+                        startFlying(pet, surfaces, size, now);
+                    }
+                }
+            } else if (pet.state === 'landing') {
+                pet.nearTime = 0;
+                pet.boombox.classList.remove('show');
+                const target = resolveSurfaceById(surfaces, pet.surfaceId);
+                pet.surfaceId = target.id;
+                const tx = Math.max(target.minX, Math.min(target.maxX, pet.flyTargetX));
+                const ty = target.y;
+                const dx = tx - pet.x;
+                const dy = ty - pet.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist <= 10 || now >= pet.stateUntil) {
+                    pet.x = tx;
+                    pet.y = ty;
+                    pet.vx = 0;
+                    pet.vy = 0;
+                    pet.dragTilt = 0;
+                    pet.squash = 0.2;
+                    pet.state = Math.random() < 0.65 ? 'walk' : 'idle';
+                    if (pet.state === 'walk') {
+                        pet.facing = Math.random() < 0.5 ? -1 : 1;
+                        pet.vx = pet.facing * (48 + Math.random() * 24);
+                    }
+                    pet.stateUntil = now + 2400 + Math.random() * 2400;
+                } else {
+                    const speed = Math.min(135, Math.max(62, dist * 1.8));
+                    pet.vx = (dx / dist) * speed;
+                    pet.vy = (dy / dist) * speed;
+                    pet.x += pet.vx * dt;
+                    pet.y += pet.vy * dt;
+                    if (Math.abs(pet.vx) > 8) pet.facing = pet.vx > 0 ? 1 : -1;
+                    pet.dragTilt = Math.max(-12, Math.min(12, pet.vx * 0.07));
+                    const col = Math.floor(pet.animTime * 6) % 4;
+                    setSpriteCell(pet, dist < 44 ? ROW.IDLE : ROW.RUN, col);
                 }
             } else if (pet.state === 'grabbed') {
                 pet.nearTime = 0;
@@ -3390,7 +3583,7 @@ overlay.addEventListener('click', () => {
                 }
 
                 if (now >= pet.stateUntil) {
-                    pickNextState(pet, now, surface);
+                    pickNextState(pet, now, surface, surfaces, size);
                 }
 
                 const rowMap = {
@@ -3410,8 +3603,8 @@ overlay.addEventListener('click', () => {
 
                 const musicVibing = isMusicPlaying() && (
                     (pet.id === 'mordekaiser' && pet.state === 'special1') ||
-                    (pet.id === 'snowman' && pet.state === 'special2') ||
-                    ((pet.id === 'yasuo' || pet.id === 'itadori') && pet.state === 'wave')
+                    ((pet.id === 'snowman' || pet.id === 'ufo') && pet.state === 'special2') ||
+                    ((pet.id === 'yasuo' || pet.id === 'itadori' || pet.id === 'gojo') && pet.state === 'wave')
                 );
                 if (musicVibing) {
                     pet.boombox.style.left = pet.facing > 0 ? '-24px' : 'auto';
