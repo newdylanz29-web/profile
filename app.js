@@ -2897,7 +2897,7 @@ overlay.addEventListener('click', () => {
         }),
         createPet({
             id: 'itadori',
-            sheet: 'pets/itadori.png',
+            sheet: 'pets/itadori.png?v=2',
             gear: 'parachute',
             preferredSurface: 'discord',
             landingPos: 0.56,
