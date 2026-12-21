@@ -234,6 +234,7 @@ window.PROFILE_DATA = {
         { name: "Tiny love - Thịnh Suy", src: "music/music2.mp3", img: "musicpt/musicpt2.png" },
         { name: "3107 - W/n ft. Nâu, Duongg", src: "music/music3.mp3", img: "musicpt/musicpt3.png" },
         { name: "So Well (Ver mới) - Ân Ngờ", src: "music/music4.mp3", img: "musicpt/musicpt4.png" },
-        { name: "Váy hoa nhí - Minh Châu", src: "music/music5.mp3", img: "musicpt/musicpt5.png" }
+        { name: "Váy hoa nhí - Minh Châu", src: "music/music5.mp3", img: "musicpt/musicpt5.png" },
+        { name: "Hngle - KHÔNG BUÔNG ft. Ari", src: "music/music6.mp3", img: "musicpt/musicpt6.png" }
     ]
 };
