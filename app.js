@@ -994,6 +994,24 @@ initLikeCounter();
 initDiscordProfile();
 
 const EFFECT_STORAGE_KEY = 'holyfox-effect-settings-v2';
+const defaultPetSettings = {
+    oneko: true,
+    yasuo: true,
+    mordekaiser: true,
+    snowman: true,
+    ufo: true,
+    gojo: false,
+    itadori: false
+};
+const petSettingsItems = [
+    { id: 'oneko', label: '🐱 Neko' },
+    { id: 'yasuo', label: '🌪️ Yasuo' },
+    { id: 'mordekaiser', label: '💥 Mordekaiser' },
+    { id: 'snowman', label: '❄️ Snowman' },
+    { id: 'ufo', label: '🛸 UFO' },
+    { id: 'gojo', label: '🟣 Gojo' },
+    { id: 'itadori', label: '⚡ Itadori' }
+];
 const defaultEffectSettings = {
     weather: 'snow',
     christmasTheme: true,
@@ -1004,6 +1022,7 @@ const defaultEffectSettings = {
     lightning: true,
     particles: true,
     oneko: true,
+    pets: { ...defaultPetSettings },
     lightBackground: false,
     typing: true,
     musicAnimations: true,
@@ -1027,11 +1046,9 @@ const effectSettingsItems = readArray('effects.settings', [
     { key: 'christmasTheme', label: 'Chủ đề Giáng sinh' },
     { key: 'frostGlass', label: 'Kính mờ sương (lau được)' },
     { key: 'profileEffect', label: 'Hiệu ứng hồ sơ Làng Chài' },
-    { key: 'cardPet', label: 'Pet tương tác (6 nhân vật)' },
     { key: 'aurora', label: 'Aurora nền' },
     { key: 'lightning', label: 'Sấm chớp' },
     { key: 'particles', label: 'Hiệu ứng khi click' },
-    { key: 'oneko', label: 'Pet mèo chạy theo chuột' },
     { key: 'lightBackground', label: 'Ảnh nền nhẹ' },
     { key: 'typing', label: 'Gõ chữ tên' },
     { key: 'musicAnimations', label: 'Animation nhạc' },
@@ -1043,16 +1060,31 @@ function loadEffectSettings() {
     try {
         const saved = JSON.parse(localStorage.getItem(EFFECT_STORAGE_KEY) || '{}');
         if (saved && typeof saved === 'object') {
-            const merged = { ...defaultEffectSettings, ...saved };
+            const mergedPets = {
+                ...defaultPetSettings,
+                ...(saved.pets && typeof saved.pets === 'object' ? saved.pets : {})
+            };
+            // Preserve legacy oneko preference if migrating from older saved settings
+            if ((!saved.pets || !Object.prototype.hasOwnProperty.call(saved.pets, 'oneko')) && typeof saved.oneko === 'boolean') {
+                mergedPets.oneko = saved.oneko;
+            }
+            const merged = { ...defaultEffectSettings, ...saved, pets: mergedPets, oneko: mergedPets.oneko !== false };
             if (!['snow', 'rain', 'off'].includes(merged.weather)) merged.weather = 'snow';
             return merged;
         }
     } catch (error) {}
-    return { ...defaultEffectSettings };
+    return { ...defaultEffectSettings, pets: { ...defaultPetSettings } };
 }
 
 let effectSettings = loadEffectSettings();
 window.effectSettings = effectSettings;
+
+function isPetEnabled(petId) {
+    if (!effectSettings.pets || typeof effectSettings.pets !== 'object') {
+        effectSettings.pets = { ...defaultPetSettings };
+    }
+    return effectSettings.pets[petId] !== false;
+}
 
 function getWeatherMode() {
     const mode = effectSettings.weather;
@@ -1062,6 +1094,10 @@ function getWeatherMode() {
 function isEffectEnabled(key) {
     if (key === 'rain') return getWeatherMode() === 'rain';
     if (key === 'snow') return getWeatherMode() === 'snow';
+    if (key === 'oneko') return isPetEnabled('oneko');
+    if (key === 'cardPet') {
+        return petSettingsItems.some(item => item.id !== 'oneko' && isPetEnabled(item.id));
+    }
     return effectSettings[key] !== false;
 }
 
@@ -1091,8 +1127,11 @@ function initChristmasLights() {
 }
 
 let startFrostCondensation = () => {};
+let syncInteractivePetsVisibility = () => {};
 
 function applyEffectSettings() {
+    effectSettings.oneko = isPetEnabled('oneko');
+    effectSettings.cardPet = isEffectEnabled('cardPet');
     window.effectSettings = effectSettings;
     Object.entries(effectBodyClasses).forEach(([key, className]) => {
         document.body.classList.toggle(className, !isEffectEnabled(key));
@@ -1115,6 +1154,7 @@ function applyEffectSettings() {
     else if (document.body.classList.contains('profile-ready')) playProfileCardEffect(false);
     const bubble = document.getElementById('oneko-bubble');
     if (!isEffectEnabled('oneko') && bubble) bubble.classList.remove('show');
+    syncInteractivePetsVisibility();
 }
 
 function renderEffectSettingsPanel() {
@@ -1152,9 +1192,64 @@ function renderEffectSettingsPanel() {
     syncWeatherButtons();
     list.appendChild(weatherRow);
 
+    const petSection = document.createElement('div');
+    petSection.className = 'pet-settings-section';
+    petSection.innerHTML = `
+        <div class="pet-settings-head">
+            <span class="pet-settings-title">Bật / Tắt Pet</span>
+            <div class="pet-bulk-actions">
+                <button type="button" class="pet-bulk-btn hover-target" data-pet-bulk="all-on">Bật hết</button>
+                <button type="button" class="pet-bulk-btn hover-target" data-pet-bulk="all-off">Tắt hết</button>
+            </div>
+        </div>
+        <div class="pet-toggle-grid"></div>
+    `;
+    const petGrid = petSection.querySelector('.pet-toggle-grid');
+    const petInputs = [];
+    petSettingsItems.forEach(item => {
+        const label = document.createElement('label');
+        const text = document.createElement('span');
+        const input = document.createElement('input');
+        const switchEl = document.createElement('span');
+
+        label.className = 'effect-toggle pet-toggle-item hover-target';
+        text.textContent = item.label;
+        input.type = 'checkbox';
+        input.checked = isPetEnabled(item.id);
+        input.dataset.petId = item.id;
+        switchEl.className = 'effect-switch';
+
+        input.addEventListener('change', () => {
+            effectSettings.pets[item.id] = input.checked;
+            saveEffectSettings();
+            applyEffectSettings();
+            const status = document.getElementById('effects-settings-status');
+            if (status) status.textContent = `${item.label}: ${input.checked ? 'Đã bật' : 'Đã tắt'}.`;
+        });
+
+        label.append(text, input, switchEl);
+        petGrid.appendChild(label);
+        petInputs.push({ id: item.id, input });
+    });
+
+    petSection.querySelectorAll('.pet-bulk-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const enableAll = btn.dataset.petBulk === 'all-on';
+            petInputs.forEach(({ id, input }) => {
+                effectSettings.pets[id] = enableAll;
+                input.checked = enableAll;
+            });
+            saveEffectSettings();
+            applyEffectSettings();
+            const status = document.getElementById('effects-settings-status');
+            if (status) status.textContent = enableAll ? 'Đã bật tất cả pet.' : 'Đã tắt tất cả pet.';
+        });
+    });
+    list.appendChild(petSection);
+
     effectSettingsItems.forEach(item => {
         const key = item.key;
-        if (!key || !Object.prototype.hasOwnProperty.call(defaultEffectSettings, key)) return;
+        if (!key || key === 'cardPet' || key === 'oneko' || !Object.prototype.hasOwnProperty.call(defaultEffectSettings, key)) return;
 
         const label = document.createElement('label');
         const text = document.createElement('span');
@@ -1208,12 +1303,12 @@ function initEffectSettingsPanel() {
         if (event.target === panel) closePanel();
     });
     resetBtn && resetBtn.addEventListener('click', () => {
-        effectSettings = { ...defaultEffectSettings };
+        effectSettings = { ...defaultEffectSettings, pets: { ...defaultPetSettings } };
         saveEffectSettings();
         applyEffectSettings();
         renderEffectSettingsPanel();
         const status = document.getElementById('effects-settings-status');
-        if (status) status.textContent = 'Tất cả hiệu ứng đã được bật lại.';
+        if (status) status.textContent = 'Đã đặt lại hiệu ứng và pet mặc định.';
     });
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && panel.classList.contains('open')) closePanel();
@@ -3004,7 +3099,27 @@ overlay.addEventListener('click', () => {
         pet.stateUntil = now + 4200 + Math.random() * 4400;
     }
 
+    function hidePet(pet) {
+        if (activePet === pet) {
+            activePet = null;
+            pointerId = null;
+            dragging = false;
+        }
+        pet.state = 'waiting';
+        pet.vx = 0;
+        pet.vy = 0;
+        pet.nearTime = 0;
+        pet.dragTilt = 0;
+        pet.wrap.style.visibility = 'hidden';
+        pet.gearEl.classList.remove('active');
+        pet.boombox.classList.remove('show');
+    }
+
     function launchPetEntrance(pet) {
+        if (!isPetEnabled(pet.id)) {
+            hidePet(pet);
+            return;
+        }
         const size = getPetSize();
         const surfaces = getSurfaces(size, true);
         if (pet.canFly) {
@@ -3034,7 +3149,24 @@ overlay.addEventListener('click', () => {
         if (entranceTriggered) return;
         entranceTriggered = true;
         pets.forEach(pet => {
-            setTimeout(() => launchPetEntrance(pet), pet.launchDelayMs);
+            if (!isPetEnabled(pet.id)) {
+                hidePet(pet);
+                return;
+            }
+            setTimeout(() => {
+                if (isPetEnabled(pet.id) && pet.state === 'waiting') launchPetEntrance(pet);
+            }, pet.launchDelayMs);
+        });
+    };
+
+    syncInteractivePetsVisibility = () => {
+        const ready = entranceTriggered && document.body.classList.contains('profile-ready');
+        pets.forEach(pet => {
+            if (!isPetEnabled(pet.id)) {
+                hidePet(pet);
+            } else if (ready && pet.state === 'waiting') {
+                launchPetEntrance(pet);
+            }
         });
     };
 
@@ -3106,7 +3238,7 @@ overlay.addEventListener('click', () => {
         const size = getPetSize();
         for (let i = pets.length - 1; i >= 0; i--) {
             const p = pets[i];
-            if (p.state === 'waiting') continue;
+            if (p.state === 'waiting' || !isPetEnabled(p.id)) continue;
             const left = p.x - size / 2;
             const top = p.y;
             if (clientX >= left - 6 && clientX <= left + size + 6 && clientY >= top - 4 && clientY <= top + size + 6) {
@@ -3215,6 +3347,7 @@ overlay.addEventListener('click', () => {
 
     function isGroundedBrawlCandidate(pet, now) {
         return (
+            isPetEnabled(pet.id) &&
             pet.state !== 'waiting' &&
             pet.state !== 'descending' &&
             pet.state !== 'fly' &&
@@ -3295,7 +3428,7 @@ overlay.addEventListener('click', () => {
         updateBrawlDetection(now, dt, size);
 
         pets.forEach(pet => {
-            if (pet.state === 'waiting') return;
+            if (pet.state === 'waiting' || !isPetEnabled(pet.id)) return;
             pet.animTime += dt;
             pet.squash = Math.max(0, pet.squash - dt * 4.5);
             pet.lungeX = 0;

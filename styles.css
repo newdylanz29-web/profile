@@ -1044,6 +1044,60 @@ body.theme-christmas .weather-opt.active {
     background: linear-gradient(135deg, #fff5d6, #d9f4ff);
     color: #14222c;
 }
+.pet-settings-section {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 13px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+}
+.pet-settings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.pet-settings-title {
+    font-size: 0.86rem;
+    font-weight: 850;
+    color: rgba(255,255,255,0.94);
+}
+.pet-bulk-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.pet-bulk-btn {
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.09);
+    color: rgba(255,255,255,0.88);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer !important;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.pet-bulk-btn:hover {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    transform: translateY(-1px);
+}
+.pet-toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.pet-toggle-item {
+    padding: 9px 11px;
+    background: rgba(0,0,0,0.24);
+}
+.pet-toggle-item span:first-child {
+    font-size: 0.82rem;
+}
 .effect-toggle {
     position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
     padding: 12px 13px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);
