@@ -2616,29 +2616,65 @@ function load(i) {
     updatePlaylistActive();
 }
 
+let userPausedAudio = false;
+let pendingAutoplayRetry = false;
+
+function armAutoplayRetry() {
+    if (pendingAutoplayRetry || userPausedAudio) return;
+    pendingAutoplayRetry = true;
+    const retry = () => {
+        pendingAutoplayRetry = false;
+        document.removeEventListener('pointerdown', retry, true);
+        document.removeEventListener('keydown', retry, true);
+        if (!userPausedAudio && currentAudio && currentAudio.paused) safePlay();
+    };
+    document.addEventListener('pointerdown', retry, { capture: true, once: true, passive: true });
+    document.addEventListener('keydown', retry, { capture: true, once: true, passive: true });
+}
+
 function setPlaying(playing) { if (playing) { playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>'; diskImg.classList.add('playing'); } else { playBtn.innerHTML = '<i class="fa-solid fa-play"></i>'; diskImg.classList.remove('playing'); } }
 function safePlay() {
+    userPausedAudio = false;
     if (!currentAudio) load(index);
     if (!currentAudio) return;
     currentAudio.preload = 'auto';
     diskImg.style.opacity = '0.75';
-    currentAudio.play()
-        .then(() => {
-            diskImg.style.opacity = '1';
-            setPlaying(true);
-        })
-        .catch(() => {
-            diskImg.style.opacity = '1';
-            setPlaying(false);
-        });
+    const playPromise = currentAudio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+            .then(() => {
+                diskImg.style.opacity = '1';
+                setPlaying(true);
+            })
+            .catch(() => {
+                diskImg.style.opacity = '1';
+                setPlaying(false);
+                armAutoplayRetry();
+            });
+    } else {
+        diskImg.style.opacity = '1';
+        setPlaying(true);
+    }
+}
+
+// Warm up first track so playback starts instantaneously on entry click
+if (songs.length > 0) {
+    const firstTrack = getAudio(0);
+    firstTrack.preload = 'auto';
 }
 
 let startCardPetsEntrance = () => {};
 
 let hasEnteredProfile = false;
 overlay.addEventListener('click', () => {
-    if (hasEnteredProfile) return; hasEnteredProfile = true; overlay.style.pointerEvents = 'none'; overlay.style.opacity = 0;
-    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); startFrostCondensation(true); playProfileCardEffect(true); startCardPetsEntrance(); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); load(index); safePlay(); }, 800);
+    if (hasEnteredProfile) return;
+    hasEnteredProfile = true;
+    overlay.style.pointerEvents = 'none';
+    overlay.style.opacity = 0;
+    // Start music synchronously inside the click gesture so browsers allow instant autoplay
+    load(index);
+    safePlay();
+    setTimeout(() => { overlay.style.visibility = 'hidden'; card.style.display = 'block'; document.body.classList.add('profile-ready'); startFrostCondensation(true); playProfileCardEffect(true); startCardPetsEntrance(); activateAnimatedBackground(); typeWriter(nameText, nameEl, 100); }, 800);
 });
 
 // ============================================================
@@ -3401,7 +3437,7 @@ overlay.addEventListener('click', () => {
     requestAnimationFrame(tick);
 })();
 
-playBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!currentAudio || currentAudio.paused) safePlay(); else { currentAudio.pause(); setPlaying(false); } });
+playBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!currentAudio || currentAudio.paused) safePlay(); else { userPausedAudio = true; currentAudio.pause(); setPlaying(false); } });
 nextBtn.addEventListener('click', (e) => { e.stopPropagation(); index = (index + 1) % songs.length; load(index); safePlay(); });
 prevBtn.addEventListener('click', (e) => { e.stopPropagation(); index = (index - 1 + songs.length) % songs.length; load(index); safePlay(); });
 loopBtn.addEventListener('click', (e) => { e.stopPropagation(); isLooping = !isLooping; audioPool.filter(Boolean).forEach(a => a.loop = isLooping); if (currentAudio) currentAudio.loop = isLooping; loopBtn.classList.toggle('active-loop'); });
